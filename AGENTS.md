@@ -28,10 +28,11 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
 
 ## Rules
 
-- `no-long-conditional-chains` - flags maximal `||` chains over `maxOperands`
-  flattened operands (default 5). `&&`/`??` bound the chain; parens are
-  flattened by the parser. `maxOperands` is a rule option, so consumers can
-  tighten it per `files` scope.
+- `max-leaf-conditions` - flags maximal logical chains (`&&`, `||`, `??`)
+  with more than `maxOperands` leaf conditions (default 4). Only operators
+  listed in `operators` (default all three) flatten into the count; a
+  disabled operator is one opaque leaf. Both are rule options, so consumers
+  can tighten them per `files` scope.
 - `no-lint-suppressions` - bans suppression comments (`eslint-disable`,
   `@ts-ignore`, `biome-ignore`, ...) over AST comments, so strings can't
   false-positive. Options `allow` (drop built-in patterns by name) and
@@ -63,7 +64,9 @@ is devDependencies only - consumers must not inherit the plugin's toolchain.
   no branch deletion (direct pushes are allowed). PR merges are
   squash-only per repo settings.
 - Releases are tagged `v<version>` on `main` after merge; publish with
-  `npm publish --access public` as user `cassioss`.
+  `npm publish --access public` as user `cassioss`. Version bumps default
+  to patch (this release is `v0.0.2`); minor/major only on explicit user
+  approval.
 
 ## Adding a rule
 
@@ -116,6 +119,8 @@ submodule at `.standards/` — see `standards.config.json` and
   via public profiles, not a committed email.
 - **NO Unapproved Dependencies:** Do not install new packages without
   explicit approval.
+- **NO Unapproved Version Bumps:** Version bumps default to patch; only
+  bump minor or major when the user explicitly approves.
 - **NO Ghost Files or Dead Code:** Do not leave unused exports, dead
   helpers, or commented-out code blocks behind.
 - **NO Force-Push to `main`:** never run `git push --force`,

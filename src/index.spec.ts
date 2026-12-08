@@ -8,8 +8,7 @@ function recommendedConfigs(): Linter.Config[] {
 }
 
 const meta = plugin.meta as
-  | { name?: string; version?: string; namespace?: string }
-  | undefined;
+  { name?: string; version?: string; namespace?: string } | undefined;
 
 describe('@cassioss/eslint-plugin', () => {
   it('exposes plugin metadata matching package.json', () => {
@@ -21,11 +20,13 @@ describe('@cassioss/eslint-plugin', () => {
   });
 
   it('exposes all local rules', () => {
-    expect(Object.keys(plugin.rules ?? {}).sort()).toEqual([
-      'no-lint-suppressions',
-      'no-long-conditional-chains',
-      'no-numeric-suffix',
-    ]);
+    expect(new Set(Object.keys(plugin.rules ?? {}))).toEqual(
+      new Set([
+        'max-leaf-conditions',
+        'no-lint-suppressions',
+        'no-numeric-suffix',
+      ]),
+    );
   });
 
   it('ships a recommended config that enables every rule it exports', () => {
@@ -37,7 +38,7 @@ describe('@cassioss/eslint-plugin', () => {
     );
     expect(localRules?.plugins?.['@cassioss']).toBeDefined();
     expect(localRules?.rules).toEqual({
-      '@cassioss/no-long-conditional-chains': 'error',
+      '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-lint-suppressions': 'error',
     });
     for (const ruleId of Object.keys(plugin.rules ?? {})) {
