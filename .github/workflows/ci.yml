@@ -5,17 +5,21 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ci:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+  verify:
+    uses: cassiossousa/dev-standards/.github/workflows/node-verify.yml@v1
+    with:
+      verify-command: npm run verify
+
+  secrets:
+    uses: cassiossousa/dev-standards/.github/workflows/secrets-scan.yml@v1
+
+  workflows:
+    uses: cassiossousa/dev-standards/.github/workflows/workflow-security.yml@v1

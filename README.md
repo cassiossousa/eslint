@@ -50,6 +50,13 @@ npm run check   # lint + typecheck + test + build
   into `prepare`/`prepack` so git-dependency installs and publishes ship
   built output.
 - Commits must be conventional (`commitlint` runs on `commit-msg`).
+- Agent rulings, skills, and commit config are vendored from
+  `cassiossousa/dev-standards` (git submodule at `.standards/`). After
+  cloning run `git submodule update --init`, then `npm run standards:sync`
+  if vendored files are missing. `npm run standards:check` (also part of
+  `npm run verify` and CI) fails when vendored files drift from the pinned
+  submodule revision - edit content in dev-standards, bump `.standards`,
+  and re-sync. See `standards.config.json` for what this repo vendors.
 
 ## License
 

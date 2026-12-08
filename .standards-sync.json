@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "submoduleSha": "18579bd8100f301e1c4f483e1d6e8e7cf7b63939",
+  "files": {
+    ".agents/agents/pr-writer.md": "bef3a5aab049ba6fef691a5035e2a5c3d793d24655d2f6c6340862dcf205e207",
+    ".agents/agents/reviewer.md": "622876392fc8684ba14abb764295db00c4b58d09fafb559c8962ad96a1069138",
+    ".agents/skills/code-comment-style/SKILL.md": "bce82202f032ca48cd5269ebd97ea14db3e8483fd32c72efe35e6ccf8fdcf998",
+    ".agents/skills/epic-chunk/SKILL.md": "cac513fd08ee9b147d209aa33ec24e2a666852e43ce06b1b66097f5ddc49cf4b",
+    ".agents/skills/pr-description-writing/SKILL.md": "4c3a68393b0ace488d582fb877de4ad348e5a674b9559768f27ab36468ab6b08",
+    ".agents/skills/pr-review-lens/SKILL.md": "55a27fdae488196ee46cd50c086ab1d0b307384d21d407e885b6fd395e5a7c55",
+    ".agents/skills/pr-thread-replies/SKILL.md": "003c08c302fde60225d25a27b9c22cbbd1a0b0d79e364c501a3da50a4fa0e33b",
+    ".agents/skills/pr-thread-replies/template.html": "7e0ad4e376db4e03006628fae97e476408d971890318d1c73cd11ed3b246be2c",
+    ".agents/skills/review-council/SKILL.md": "583a05f7c4b509af83a68b00f0233d756df5ef69ec2182a5ddef06f6b9108a7e",
+    ".husky/commit-msg": "3890929c619ad173ad6363e0984d5570c0e643ed4048c02e5d17065ae9bf6bca",
+    "commitlint.config.mjs": "63050099c85bda09d5da5968e639e7f93db340d0dce3893fc87113987999e087"
+  }
+}

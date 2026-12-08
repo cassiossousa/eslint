@@ -50,7 +50,10 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:coverage": "jest --coverage --runInBand",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "standards:sync": "node .standards/sync/sync-standards.mjs apply",
+    "standards:check": "node .standards/sync/sync-standards.mjs check",
+    "verify": "npm run check && npm run standards:check"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
