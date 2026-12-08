@@ -59,10 +59,9 @@ is devDependencies only - consumers must not inherit the plugin's toolchain.
 
 ## Governance
 
-- `main` is protected by a GitHub ruleset: PRs only, squash-merge only
-  (merge commits and rebases are disabled in repo settings), no
-  force-pushes, no branch deletion. Never push directly to `main` or
-  force-push any branch.
+- `main` is protected by a `main-protection` ruleset: no force-pushes,
+  no branch deletion (direct pushes are allowed). PR merges are
+  squash-only per repo settings.
 - Releases are tagged `v<version>` on `main` after merge; publish with
   `npm publish --access public` as user `cassioss`.
 
