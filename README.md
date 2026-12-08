@@ -2,15 +2,13 @@
 
 Opinionated ESLint rules for flat config, packaged for public use.
 
-Series of eslint plugins/configs originated from other frontend projects.
-
 ## Install
+
+Requires ESLint `^9.0.0 || ^10.0.0` as a peer dependency.
 
 ```bash
 npm install -D @cassioss/eslint-plugin
 ```
-
-Requires `eslint` `^9.0.0 || ^10.0.0` as a peer dependency.
 
 ## Usage
 
@@ -23,7 +21,7 @@ export default [
 ];
 ```
 
-`configs.recommended` is a self-contained array of flat config objects - it
+`configs.recommended` is a self-contained array of flat config objects. It
 registers the plugin inside scoped blocks, so no global `plugins` entry is
 required. It enables:
 
@@ -31,8 +29,8 @@ required. It enables:
 - `@cassioss/no-lint-suppressions` - error
 - `@cassioss/no-numeric-suffix` - error on every linted file
 
-Rules are also usable individually by enabling them in your own config
-blocks; see [docs/rules](docs/rules).
+Individual rules can also be enabled in your own config blocks; see
+[docs/rules](docs/rules).
 
 ## Rules
 
@@ -55,7 +53,6 @@ npm run check   # lint + typecheck + test + build
   built output.
 - Commits must be conventional (`commitlint` runs on `commit-msg`).
 
-## Publishing
+## License
 
-This package is published to npm as `@cassioss/eslint-plugin`. The GitHub
-repo remains the source of truth; releases are tagged `v<version>`.
+MIT - see [LICENSE](LICENSE).
