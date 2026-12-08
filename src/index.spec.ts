@@ -23,6 +23,7 @@ describe('@cassioss/eslint-plugin', () => {
     expect(new Set(Object.keys(plugin.rules ?? {}))).toEqual(
       new Set([
         'max-leaf-conditions',
+        'no-boolean-dispatch',
         'no-lint-suppressions',
         'no-numeric-suffix',
       ]),
@@ -39,6 +40,7 @@ describe('@cassioss/eslint-plugin', () => {
     expect(localRules?.plugins?.['@cassioss']).toBeDefined();
     expect(localRules?.rules).toEqual({
       '@cassioss/max-leaf-conditions': 'error',
+      '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
     });
     for (const ruleId of Object.keys(plugin.rules ?? {})) {

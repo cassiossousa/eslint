@@ -14,6 +14,7 @@
 import type { ESLint, Linter } from 'eslint';
 import packageJson from '../package.json';
 import maxLeafConditions from './rules/max-leaf-conditions';
+import noBooleanDispatch from './rules/no-boolean-dispatch';
 import noLintSuppressions from './rules/no-lint-suppressions';
 import noNumericSuffix from './rules/no-numeric-suffix';
 import { stubParser } from './stub-parser';
@@ -26,6 +27,7 @@ const plugin: ESLint.Plugin = {
   },
   rules: {
     'max-leaf-conditions': maxLeafConditions,
+    'no-boolean-dispatch': noBooleanDispatch,
     'no-lint-suppressions': noLintSuppressions,
     'no-numeric-suffix': noNumericSuffix,
   },
@@ -42,6 +44,7 @@ const recommended: Linter.Config[] = [
     plugins: { '@cassioss': plugin },
     rules: {
       '@cassioss/max-leaf-conditions': 'error',
+      '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
     },
   },

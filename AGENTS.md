@@ -21,6 +21,10 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
 - `src/rules/<kebab-name>.spec.ts` - Jest specs using `RuleTester` for
   behavior cases; keep direct `rule.create`/`Linter` specs only for edge
   cases RuleTester cannot express (context fallbacks, schema throws).
+- `src/condition-dispatch.ts` - shared boolean-dispatch detection used by
+  both `no-boolean-dispatch` (bans the shape) and `max-leaf-conditions`
+  (counts dispatch arity as leaves); keep the two rules consistent through
+  it rather than duplicating detection.
 - `src/stub-parser.ts` - empty-`Program` parser for files ESLint cannot
   parse. The `recommended` config attaches it to every non-JS linted file so
   parser-agnostic rules (filename checks) cover the whole tree; content rules
@@ -31,8 +35,17 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
 - `max-leaf-conditions` - flags maximal logical chains (`&&`, `||`, `??`)
   with more than `maxOperands` leaf conditions (default 4). Only operators
   listed in `operators` (default all three) flatten into the count; a
-  disabled operator is one opaque leaf. Both are rule options, so consumers
-  can tighten them per `files` scope.
+  disabled operator is one opaque leaf. Boolean-dispatch operands
+  (`.some()`/`.every()`/`.includes(true|false)` on array literals)
+  contribute their element count so bags cannot shrink the total. Both are
+  rule options, so consumers can tighten them per `files` scope.
+- `no-boolean-dispatch` - flags evaluated conditions packed into arrays
+  and aggregated via `.some()/.every()/.includes()/.find()/.filter()`,
+  `.includes(true|false)` on any receiver, and `.map().some(Boolean)`-style
+  deferred evaluation. Condition sets need `minOperands` (default 3)
+  majority condition-shaped elements; truthiness bags over data
+  (`[level, search].some(Boolean)`) and the predicate-table idiom
+  (`RULES.some((rule) => rule(input))`) stay legal.
 - `no-lint-suppressions` - bans suppression comments (`eslint-disable`,
   `@ts-ignore`, `biome-ignore`, ...) over AST comments, so strings can't
   false-positive. Options `allow` (drop built-in patterns by name) and

@@ -4,8 +4,15 @@
 // flatten into the count; a disabled operator counts as one opaque leaf.
 // ESLint drops paren nodes, so flattening nested enabled LogicalExpressions
 // handles parentheses for free.
+//
+// Boolean-dispatch operands are not opaque: `.some()`/`.every()` over an
+// array literal are an OR/AND over the elements and `.includes(true|false)`
+// searches a bag of booleans, so they contribute their element count via
+// `dispatchLeafCount` (shared with `no-boolean-dispatch`, which bans the
+// evaluated-condition variants outright).
 
 import type { Rule } from 'eslint';
+import { dispatchLeafCount } from '../condition-dispatch';
 
 const DEFAULT_MAX_LEAF_CONDITIONS = 4;
 const ALL_OPERATORS = ['&&', '||', '??'] as const;
@@ -35,7 +42,7 @@ function countLeafConditions(
       countLeafConditions(expr.right, enabled)
     );
   }
-  return 1;
+  return dispatchLeafCount(node) ?? 1;
 }
 
 const rule: Rule.RuleModule = {
@@ -43,7 +50,7 @@ const rule: Rule.RuleModule = {
     type: 'suggestion',
     docs: {
       description:
-        'Disallow logical expressions with more than 4 leaf conditions across &&, ||, and ?? - long condition chains hide precedence and invite copy-paste drift.',
+        'Disallow logical expressions with more than 4 leaf conditions across &&, ||, and ?? - long condition chains hide precedence and invite copy-paste drift. Boolean-dispatch array operands (.some()/.every()/.includes(true|false) on literals) count their elements.',
     },
     schema: [
       {

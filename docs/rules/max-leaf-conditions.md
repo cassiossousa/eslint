@@ -49,6 +49,30 @@ With `operators: ["||"]`, `a && b && c && d && e` is not checked at all,
 while `(a && b && c && d && e) || f` counts the `&&` group as a single leaf
 (2 total) and `a || b || c || d || e` still fails with 5 leaves.
 
+## Boolean-dispatch operands
+
+An operand that dispatches over an array literal is not one opaque leaf -
+it stands for one condition per element, so hiding a chain inside a bag
+cannot shrink the count:
+
+- `.some()` / `.every()` on an `ArrayExpression` contribute the element
+  count (`[a, b, c].some(f)` counts as 3 leaves - it IS an OR over the
+  elements).
+- `.includes(true)` / `.includes(false)` on an `ArrayExpression` likewise
+  contribute the element count (a membership test over a bag of booleans).
+- `.includes(x)` with a non-boolean argument, `.map()` chains, and
+  identifier receivers stay at 1 leaf - they are data lookups, not
+  per-element conditions.
+
+```ts
+const label = ready && [p(), q(), r(), s(), t()].some(Boolean); // 6 leaves - fails
+const label = ok && [a, b].some(Boolean); // 3 leaves - passes
+```
+
+This pairs with [`no-boolean-dispatch`](no-boolean-dispatch.md), which bans
+the evaluated-condition variants outright; the leaf count stays honest for
+the data-predicate cases this rule allows.
+
 ## Fails (error)
 
 ```ts
@@ -101,5 +125,9 @@ const canEdit = hasRole && isActive && withinQuota;
 - It counts syntax leaves, not semantics: `a && b && c && d` passes at the
   default limit even if the conditions are unrelated. Use `maxOperands` or
   named intermediates for stricter scopes.
+- Dispatch arity counts array _elements_, not how many are conditions:
+  `[data1, ..., data9].some(pred)` inside a chain contributes 9 leaves even
+  though the callback holds the real predicate. Extract a named step when
+  that fires.
 - Ternaries, `if` conditions, and comma expressions are not logical
   expressions and are not counted.
