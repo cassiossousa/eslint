@@ -13,8 +13,8 @@
 
 import type { ESLint, Linter } from 'eslint';
 import packageJson from '../package.json';
+import maxLeafConditions from './rules/max-leaf-conditions';
 import noLintSuppressions from './rules/no-lint-suppressions';
-import noLongConditionalChains from './rules/no-long-conditional-chains';
 import noNumericSuffix from './rules/no-numeric-suffix';
 import { stubParser } from './stub-parser';
 
@@ -25,7 +25,7 @@ const plugin: ESLint.Plugin = {
     namespace: '@cassioss',
   },
   rules: {
-    'no-long-conditional-chains': noLongConditionalChains,
+    'max-leaf-conditions': maxLeafConditions,
     'no-lint-suppressions': noLintSuppressions,
     'no-numeric-suffix': noNumericSuffix,
   },
@@ -41,7 +41,7 @@ const recommended: Linter.Config[] = [
     files: AST_RULE_SCOPE,
     plugins: { '@cassioss': plugin },
     rules: {
-      '@cassioss/no-long-conditional-chains': 'error',
+      '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-lint-suppressions': 'error',
     },
   },
