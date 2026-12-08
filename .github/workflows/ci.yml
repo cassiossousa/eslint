@@ -1,21 +1,28 @@
-name: CI
+name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  # Ceiling for the reusable workflows: secrets-scan's gitleaks job
+  # requests pull-requests: read.
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ci:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+  verify:
+    uses: cassiossousa/dev-standards/.github/workflows/node-verify.yml@fb97c62c45018e4b39bff56a36efa77b09f17bf4 # v1.1.0
+    with:
+      verify-command: npm run verify
+
+  secrets:
+    uses: cassiossousa/dev-standards/.github/workflows/secrets-scan.yml@fb97c62c45018e4b39bff56a36efa77b09f17bf4 # v1.1.0
+
+  workflows:
+    uses: cassiossousa/dev-standards/.github/workflows/workflow-security.yml@fb97c62c45018e4b39bff56a36efa77b09f17bf4 # v1.1.0
