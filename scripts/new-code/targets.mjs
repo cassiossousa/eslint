@@ -108,6 +108,13 @@ export function isExemptPath(rel) {
   if (exemptByBase(base)) return true;
   return exemptByStructure(rel, segments);
 }
+
+// A changed file that counts as "a test landed in this change" for the
+// no-test tripwire: spec/test naming outside exempt surfaces (e2e/,
+// generated/, docs/, ...).
+export function isTestFilePath(rel) {
+  return TEST_FILE.test(posixBasename(rel)) && !isExemptPath(rel);
+}
 // TypeScript ScriptKind for a file based on its extension.
 export function scriptKindFor(rel) {
   const ext = rel.slice(rel.lastIndexOf('.'));
@@ -213,15 +220,16 @@ export function coveringTests(target, changedSet) {
     const directory = scriptSpecDirectory(target);
     const primary = `${directory}${name}.spec.mjs`;
     return [...changedSet]
-      .filter(
-        (file) =>
-          file === primary ||
-          (file.startsWith(directory) &&
-            file.split('/').length ===
-              directory.split('/').filter(Boolean).length + 1 &&
-            file.endsWith('.spec.mjs') &&
-            posixBasename(file).includes(name)),
-      )
+      .filter((file) => {
+        if (file === primary) return true;
+        return (
+          file.startsWith(directory) &&
+          file.split('/').length ===
+            directory.split('/').filter(Boolean).length + 1 &&
+          file.endsWith('.spec.mjs') &&
+          posixBasename(file).includes(name)
+        );
+      })
       .toSorted();
   }
   const root = workspaceSourceRoot(target);
