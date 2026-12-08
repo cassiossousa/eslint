@@ -36,6 +36,11 @@ ruleTester.run('max-leaf-conditions', rule, {
       code: 'const x = a ?? b ?? c ?? d ?? e;',
       options: [{ operators: ['&&', '||'] }],
     },
+    // Dispatch operands within budget count honestly and pass.
+    'const x = ok && [a, b].some(Boolean);',
+    'const x = ok && arr.some(pred) && other;',
+    'const x = ok && items.map(f).includes(true);',
+    'const x = ok && [a, b, c].includes(id);',
   ],
   invalid: [
     {
@@ -148,6 +153,36 @@ ruleTester.run('max-leaf-conditions', rule, {
         {
           messageId: 'tooManyLeafConditions',
           data: { count: 5, max: 4 },
+        },
+      ],
+    },
+    {
+      // .some()/.every() over an array literal contribute their element
+      // count - the dispatch IS an OR/AND over the elements.
+      code: 'const x = ready && [p(), q(), r(), s(), t()].some(Boolean);',
+      errors: [
+        {
+          messageId: 'tooManyLeafConditions',
+          data: { count: 6, max: 4 },
+        },
+      ],
+    },
+    {
+      code: 'const x = ok && [p(), q(), r(), s()].every(Boolean) && done;',
+      errors: [
+        {
+          messageId: 'tooManyLeafConditions',
+          data: { count: 6, max: 4 },
+        },
+      ],
+    },
+    {
+      // .includes(true|false) on an array literal counts its elements.
+      code: 'const x = [p(), q(), r(), s(), t()].includes(true) || fallback;',
+      errors: [
+        {
+          messageId: 'tooManyLeafConditions',
+          data: { count: 6, max: 4 },
         },
       ],
     },
