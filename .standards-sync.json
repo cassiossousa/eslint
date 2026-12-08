@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "submoduleSha": "fb97c62c45018e4b39bff56a36efa77b09f17bf4",
+  "submoduleSha": "b64447b8e16506119170dc1764d0ac7c0b29a6c1",
   "files": {
     ".agents/agents/pr-writer.md": "9c273832cdb7810bbb1487fe7c98f89bc726c824fb251fdf792a3fb746cd36fd",
     ".agents/agents/reviewer.md": "3b9fd54a0f486ff77457ad9d737c43400b242a110d64c7753428ee98cbdd529c",
@@ -18,7 +18,7 @@
     ".husky/pre-commit": "ae4820bc49544cd9ef5e2d0347425f8af129b132e2bd0eb8944311e57f9b29fc",
     ".husky/pre-push": "38601ad93a87f00b51e09459c1ebb747d05a9f90e8dc8d7367cff95d2a0457ec",
     "commitlint.config.mjs": "b0acbdafc17f8ffc98a1858f0be9b9453f4e359800b7ca7b0a11e7dc0cf2bcee",
-    "lint-staged.config.mjs": "ac49a55c0f153894c61fc61ba182a0345cc194942a03888acaec3538f422f378",
+    "lint-staged.config.mjs": "5c98dd9e5cd86f7fbb4c58ab6ceeb90f8b864ddbdf1d83e5e222103bd9786c76",
     "orchestrators/auto-prioritize.mjs": "ba41a7382cb58ca3342736caaaf22a83ecec6f9441510e10fba46d7d95f8132c",
     "orchestrators/script-orchestrator.mjs": "d70a4de1eed3fd109f37eb4b14c36ffc201f4b08e899072d46fa931ffbea6764",
     "orchestrators/script-orchestrator.spec.mjs": "5a0895f7bb0bd49895bdf398a32610de2ebb5aa1b367b0adc5ac717f180be4a9",
