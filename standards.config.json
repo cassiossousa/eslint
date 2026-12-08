@@ -10,8 +10,21 @@
     "verify": {
       "nestedParallel": [],
       "suites": {
-        "all": ["check-standards-drift", "lint", "typecheck", "test", "build"],
-        "push": ["check-standards-drift", "lint", "typecheck", "test"],
+        "all": [
+          "check-standards-drift",
+          "lint",
+          "typecheck",
+          "test",
+          "test:coverage",
+          "build"
+        ],
+        "push": [
+          "check-standards-drift",
+          "lint",
+          "typecheck",
+          "test",
+          "test:coverage"
+        ],
         "agent": ["lint", "typecheck"]
       }
     }

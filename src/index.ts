@@ -15,8 +15,11 @@ import type { ESLint, Linter } from 'eslint';
 import packageJson from '../package.json';
 import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
+import noDynamicEnvVar from './rules/no-dynamic-env-var';
+import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noLintSuppressions from './rules/no-lint-suppressions';
-import noNumericSuffix from './rules/no-numeric-suffix';
+import noNumberSuffix from './rules/no-number-suffix';
+import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
 import { stubParser } from './stub-parser';
 
 const plugin: ESLint.Plugin = {
@@ -29,7 +32,10 @@ const plugin: ESLint.Plugin = {
     'max-leaf-conditions': maxLeafConditions,
     'no-boolean-dispatch': noBooleanDispatch,
     'no-lint-suppressions': noLintSuppressions,
-    'no-numeric-suffix': noNumericSuffix,
+    'no-filename-number-suffix': noFilenameNumberSuffix,
+    'no-number-suffix': noNumberSuffix,
+    'no-undeclared-env-var': noUndeclaredEnvVar,
+    'no-dynamic-env-var': noDynamicEnvVar,
   },
 };
 
@@ -46,17 +52,20 @@ const recommended: Linter.Config[] = [
       '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
+      '@cassioss/no-number-suffix': 'error',
+      '@cassioss/no-undeclared-env-var': 'error',
+      '@cassioss/no-dynamic-env-var': 'warn',
     },
   },
   {
     // Filename rules are parser-agnostic: `**` gives the check every
     // linted file, JS or not (`**/*` does not match nested paths in flat
     // config). Consumers add rule options (e.g. `allow`) in a later
-    // config entry - see docs/rules/no-numeric-suffix.md.
-    name: '@cassioss/eslint-plugin/no-numeric-suffix',
+    // config entry - see docs/rules/no-filename-number-suffix.md.
+    name: '@cassioss/eslint-plugin/no-filename-number-suffix',
     files: ['**'],
     plugins: { '@cassioss': plugin },
-    rules: { '@cassioss/no-numeric-suffix': 'error' },
+    rules: { '@cassioss/no-filename-number-suffix': 'error' },
   },
   {
     // Non-JS files still need a parser to be linted at all. The stub gives
