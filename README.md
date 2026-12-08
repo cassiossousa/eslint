@@ -1,6 +1,6 @@
 # @cassioss/eslint-plugin
 
-Opinionated ESLint rules for flat config, packaged for public use.
+Opinionated ESLint rules for flat config, based on gates and protections used in other repositories to guide agentic coding.
 
 ## Install
 
@@ -14,11 +14,9 @@ npm install -D @cassioss/eslint-plugin
 
 ```js
 // eslint.config.js
-import cassiossPlugin from '@cassioss/eslint-plugin';
+import cassiossPlugin from "@cassioss/eslint-plugin";
 
-export default [
-  ...cassiossPlugin.configs.recommended,
-];
+export default [...cassiossPlugin.configs.recommended];
 ```
 
 `configs.recommended` is a self-contained array of flat config objects. It
@@ -37,7 +35,7 @@ Individual rules can also be enabled in your own config blocks; see
 | Rule | What it does |
 | ---- | ------------ |
 | [`@cassioss/no-lint-suppressions`](docs/rules/no-lint-suppressions.md) | Bans `eslint-disable`, `@ts-ignore`, `biome-ignore`, `prettier-ignore`, `oxlint-disable`, `@ts-expect-error`, `@ts-nocheck` comments. |
-| [`@cassioss/no-long-conditional-chains`](docs/rules/no-long-conditional-chains.md) | Flags maximal `||` chains longer than `maxOperands` (default 5). |
+| [`@cassioss/no-long-conditional-chains`](docs/rules/no-long-conditional-chains.md) | Flags maximal `\|\|` chains longer than `maxOperands` (default 5). |
 | [`@cassioss/no-numeric-suffix`](docs/rules/no-numeric-suffix.md) | Flags numeric suffixes in file/directory path segments (`jobsBatch1.ts`, `v2/`, `data.2024.json`). |
 
 ## Development
