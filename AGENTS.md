@@ -73,9 +73,10 @@ is devDependencies only - consumers must not inherit the plugin's toolchain.
 
 ## Governance
 
-- `main` is protected by a `main-protection` ruleset: no force-pushes,
-  no branch deletion (direct pushes are allowed). PR merges are
-  squash-only per repo settings.
+- `main` is protected by a `main-protection` ruleset: pull requests
+  required, no force-pushes, no branch deletion, no bypass actors.
+  Squash-and-merge only, and only after the required checks (`verify`,
+  `gitleaks`, `zizmor`) are green - direct pushes to `main` are rejected.
 - Releases are tagged `v<version>` on `main` after merge; publish with
   `npm publish --access public` as user `cassioss`. Version bumps default
   to patch (this release is `v0.0.2`); minor/major only on explicit user
