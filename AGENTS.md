@@ -50,12 +50,33 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
   `@ts-ignore`, `biome-ignore`, ...) over AST comments, so strings can't
   false-positive. Options `allow` (drop built-in patterns by name) and
   `extra` (add literal substrings) tune the banned set per scope.
-- `no-numeric-suffix` - flags any path segment (file or directory) whose
-  dot-separated parts end in digits: `jobsBatch1.ts`, `v2/`, `data.2024.json`
-  all fail. Options `allow` (repo-relative paths or `dir/` prefixes) and
-  `allowPatterns` (regexes exempting parts like `^v\d+$`) tune exemptions per
-  scope. Parser-agnostic: runs on `Program` and never touches the AST, which
-  is why the stub parser exists.
+- `no-number-suffix` - flags any `Identifier` node whose name ends in
+  digits (`foo1`, `PAGE_1`, `sha256`): declarations, params, imports,
+  member properties, and object keys all count. Options `allow` (exact
+  names), `allowRegex` (regexes matched against the full name), and
+  `extensions` (file-extension scope, replaces the JS/TS default set
+  wholesale - keep it out of `defaultOptions` because ESLint merges option
+  arrays index-by-index). JSX names and `#private` fields are different
+  node types and are not covered.
+- `no-filename-number-suffix` - flags any path segment (file or
+  directory) whose dot-separated parts end in digits: `jobsBatch1.ts`,
+  `v2/`, `data.2024.json` all fail. Options `allow` (repo-relative paths
+  or `dir/` prefixes) and `allowRegex` (regexes exempting parts like
+  `^v\d+$`) tune exemptions per scope. Parser-agnostic: runs on `Program`
+  and never touches the AST, which is why the stub parser exists.
+- `no-undeclared-env-var` - flags reads of env vars not declared in
+  `.env.example` (nearest file walking up from the linted file, or the
+  `envFile` option). Covers `process.env`, `import.meta.env`, `Bun.env`,
+  `Deno.env.get()` member access, destructuring, and calls; `NODE_ENV`
+  and Vite's `import.meta.env` builtins are always allowed. `allow`
+  entries support a trailing `*` prefix match for platform-injected vars.
+  Shares `src/env-file.ts` (parse + stat-keyed cache) and
+  `src/env-access.ts` (AST read detection) with `no-dynamic-env-var`.
+- `no-dynamic-env-var` - warns on env reads through computed keys
+  (`process.env[name]`, ``process.env[`P_${x}`]``, `Deno.env.get(key)`),
+  which no tool can check against `.env.example`. Warn severity in
+  `recommended`: a deliberate dynamic lookup is a legitimate escape
+  hatch, but it should stay visible.
 
 ## Dependencies
 

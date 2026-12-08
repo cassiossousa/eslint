@@ -1,10 +1,13 @@
-# no-numeric-suffix
+# no-filename-number-suffix
 
 Forbid numeric suffixes in file and directory names.
 
 Ordinal suffixes (`Batch1`, `part2`, `v3`, `2024`) encode position, not
 meaning - they rot the moment the artifact is reordered, split, or
 regenerated. Name the artifact after what it contains.
+
+Renamed from `no-numeric-suffix` in v0.0.4; the identifier-level
+counterpart is [`no-number-suffix`](no-number-suffix.md).
 
 The rule checks the **repo-relative path** of every linted file: the file
 name itself AND every parent directory segment.
@@ -29,7 +32,7 @@ Mid-name digits are fine - only a _trailing_ run on a dot-part counts:
 
 All of the failing examples above fail **by default**. Version- or
 date-shaped parts (`v1`, `2024`) can be exempted per scope with the
-`allowPatterns` option - see Options.
+`allowRegex` option - see Options.
 
 ## Fails (error)
 
@@ -66,12 +69,12 @@ Two independent exemption mechanisms, both per config scope:
   `.agents/hills/anything-2026.md` passes via the prefix;
   `.agents/skills/foo1.md` does not.
 
-- `allowPatterns` - regexes matched against each offending dot-part.
+- `allowRegex` - regexes matched against each offending dot-part.
   A part that matches is not treated as a numeric suffix. Useful when a
   trailing number is genuinely a version or date rather than an ordinal:
 
   ```jsonc
-  { "allowPatterns": ["^v\\d+$", "^\\d{4}$"] }
+  { "allowRegex": ["^v\\d+$", "^\\d{4}$"] }
   ```
 
   With that config, `hooks.v1.json` (part `v1`), `data.2024.json`

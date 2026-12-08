@@ -25,7 +25,10 @@ describe('@cassioss/eslint-plugin', () => {
         'max-leaf-conditions',
         'no-boolean-dispatch',
         'no-lint-suppressions',
-        'no-numeric-suffix',
+        'no-filename-number-suffix',
+        'no-number-suffix',
+        'no-undeclared-env-var',
+        'no-dynamic-env-var',
       ]),
     );
   });
@@ -42,18 +45,21 @@ describe('@cassioss/eslint-plugin', () => {
       '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
+      '@cassioss/no-number-suffix': 'error',
+      '@cassioss/no-undeclared-env-var': 'error',
+      '@cassioss/no-dynamic-env-var': 'warn',
     });
     for (const ruleId of Object.keys(plugin.rules ?? {})) {
       expect(enabledRules).toContain(`@cassioss/${ruleId}`);
     }
   });
 
-  it('scopes no-numeric-suffix to every linted file, options left to consumers', () => {
+  it('scopes no-filename-number-suffix to every linted file, options left to consumers', () => {
     const block = recommendedConfigs().find(
-      (c) => c.name === '@cassioss/eslint-plugin/no-numeric-suffix',
+      (c) => c.name === '@cassioss/eslint-plugin/no-filename-number-suffix',
     );
     expect(block?.files).toEqual(['**']);
-    expect(block?.rules?.['@cassioss/no-numeric-suffix']).toBe('error');
+    expect(block?.rules?.['@cassioss/no-filename-number-suffix']).toBe('error');
   });
 
   it('ships a stub parser so non-JS files reach parser-agnostic rules', () => {

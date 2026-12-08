@@ -2,7 +2,7 @@
 // (`jobsBatch1.ts`, `data.2024.json`, `v2/`). Ordinal suffixes encode
 // position, not meaning - name the artifact after what it contains.
 // Legitimate exceptions go in the `allow` option (repo-relative paths or
-// `dir/` prefixes) or `allowPatterns` (regexes matched against the
+// `dir/` prefixes) or `allowRegex` (regexes matched against the
 // offending dot-part, e.g. `^v\\d+$` for real version names).
 //
 // The check runs on the repo-relative path of every linted file, so it
@@ -31,7 +31,7 @@ function isAllowlisted(relPath: string, allow: string[]): boolean {
 
 interface Options {
   allow?: string[];
-  allowPatterns?: string[];
+  allowRegex?: string[];
 }
 
 // Repo-relative path with '/' separators, or null when the file sits outside
@@ -62,7 +62,7 @@ const rule: Rule.RuleModule = {
             description:
               'Repo-relative paths or `dir/` prefixes exempt from the check.',
           },
-          allowPatterns: {
+          allowRegex: {
             type: 'array',
             items: { type: 'string' },
             description:
@@ -72,16 +72,16 @@ const rule: Rule.RuleModule = {
         additionalProperties: false,
       },
     ],
-    defaultOptions: [{ allow: [], allowPatterns: [] }],
+    defaultOptions: [{ allow: [], allowRegex: [] }],
     messages: {
       numericSuffix:
         'Numeric-suffix path segment "{{segment}}" in "{{path}}" is not allowed - rename the artifact after what it contains.',
     },
   },
   create(context) {
-    const { allow = [], allowPatterns = [] } = (context.options[0] ??
+    const { allow = [], allowRegex = [] } = (context.options[0] ??
       {}) as Options;
-    const allowedParts = allowPatterns.map((p) => new RegExp(p));
+    const allowedParts = allowRegex.map((p) => new RegExp(p));
     return {
       Program(node) {
         const rel = repoRelativePath(context);

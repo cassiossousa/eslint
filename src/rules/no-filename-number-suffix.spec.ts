@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { RuleTester, type Rule } from 'eslint';
-import rule from './no-numeric-suffix';
+import { type Rule, RuleTester } from 'eslint';
+import rule from './no-filename-number-suffix';
 
 const ruleTester = new RuleTester({
   languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
@@ -8,7 +8,7 @@ const ruleTester = new RuleTester({
 
 const CODE = 'export const x = 1;\n';
 
-ruleTester.run('no-numeric-suffix', rule, {
+ruleTester.run('no-filename-number-suffix', rule, {
   valid: [
     { code: CODE, filename: 'apps/job-tracker/src/jobsBatch.ts' },
     { code: CODE, filename: 'apps/job-tracker/src/i18n/index.ts' },
@@ -33,17 +33,17 @@ ruleTester.run('no-numeric-suffix', rule, {
     {
       code: CODE,
       filename: 'apps/x/hooks.v1.json',
-      options: [{ allowPatterns: ['^v\\d+$', '^\\d{4}$'] }],
+      options: [{ allowRegex: ['^v\\d+$', '^\\d{4}$'] }],
     },
     {
       code: CODE,
       filename: 'apps/x/data.2024.json',
-      options: [{ allowPatterns: ['^v\\d+$', '^\\d{4}$'] }],
+      options: [{ allowRegex: ['^v\\d+$', '^\\d{4}$'] }],
     },
     {
       code: CODE,
       filename: 'apps/x/v2/helpers.ts',
-      options: [{ allowPatterns: ['^v\\d+$', '^\\d{4}$'] }],
+      options: [{ allowRegex: ['^v\\d+$', '^\\d{4}$'] }],
     },
     {
       code: CODE,
@@ -96,13 +96,13 @@ ruleTester.run('no-numeric-suffix', rule, {
     {
       code: CODE,
       filename: 'apps/x/dir3/helpers.ts',
-      options: [{ allowPatterns: ['^v\\d+$', '^\\d{4}$'] }],
+      options: [{ allowRegex: ['^v\\d+$', '^\\d{4}$'] }],
       errors: [{ messageId: 'numericSuffix' }],
     },
     {
       code: CODE,
       filename: 'apps/x/jobsBatch1.ts',
-      options: [{ allowPatterns: ['^v\\d+$', '^\\d{4}$'] }],
+      options: [{ allowRegex: ['^v\\d+$', '^\\d{4}$'] }],
       errors: [{ messageId: 'numericSuffix' }],
     },
     {
@@ -134,7 +134,7 @@ function runWithContext(context: {
   return report.mock.calls.map(([arg]) => arg);
 }
 
-describe('no-numeric-suffix context fallbacks', () => {
+describe('no-filename-number-suffix context fallbacks', () => {
   it('falls back to filename and process.cwd when physicalFilename/cwd are absent', () => {
     const calls = runWithContext({
       filename: 'apps/x/jobsBatch1.ts',
