@@ -2,19 +2,53 @@
   "version": 1,
   "submodulePath": ".standards",
   "files": [
-    { "from": "config/commitlint.config.mjs", "to": "commitlint.config.mjs" },
-    { "from": "hooks/husky/commit-msg", "to": ".husky/commit-msg" },
-    { "from": "agents/skills/pr-description-writing/", "to": ".agents/skills/pr-description-writing/" },
-    { "from": "agents/skills/pr-thread-replies/", "to": ".agents/skills/pr-thread-replies/" },
-    { "from": "agents/skills/pr-review-lens/", "to": ".agents/skills/pr-review-lens/" },
-    { "from": "agents/skills/code-comment-style/", "to": ".agents/skills/code-comment-style/" },
-    { "from": "agents/skills/epic-chunk/", "to": ".agents/skills/epic-chunk/" },
-    { "from": "agents/skills/review-council/", "to": ".agents/skills/review-council/" },
-    { "from": "agents/agents/pr-writer.md", "to": ".agents/agents/pr-writer.md" },
-    { "from": "agents/agents/reviewer.md", "to": ".agents/agents/reviewer.md" }
+    {
+      "from": "config/commitlint.config.mjs",
+      "to": "commitlint.config.mjs"
+    },
+    {
+      "from": "hooks/husky/commit-msg",
+      "to": ".husky/commit-msg"
+    },
+    {
+      "from": "agents/skills/pr-description-writing/",
+      "to": ".agents/skills/pr-description-writing/"
+    },
+    {
+      "from": "agents/skills/pr-thread-replies/",
+      "to": ".agents/skills/pr-thread-replies/"
+    },
+    {
+      "from": "agents/skills/pr-review-lens/",
+      "to": ".agents/skills/pr-review-lens/"
+    },
+    {
+      "from": "agents/skills/code-comment-style/",
+      "to": ".agents/skills/code-comment-style/"
+    },
+    {
+      "from": "agents/skills/epic-chunk/",
+      "to": ".agents/skills/epic-chunk/"
+    },
+    {
+      "from": "agents/skills/review-council/",
+      "to": ".agents/skills/review-council/"
+    },
+    {
+      "from": "agents/agents/pr-writer.md",
+      "to": ".agents/agents/pr-writer.md"
+    },
+    {
+      "from": "agents/agents/reviewer.md",
+      "to": ".agents/agents/reviewer.md"
+    }
   ],
   "agentsMd": {
     "file": "AGENTS.md",
-    "fragments": ["universal-rules", "agent-skills", "green-ci"]
+    "fragments": [
+      "universal-rules",
+      "agent-skills",
+      "green-ci"
+    ]
   }
 }

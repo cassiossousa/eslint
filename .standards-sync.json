@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "submoduleSha": "18579bd8100f301e1c4f483e1d6e8e7cf7b63939",
+  "submoduleSha": "59db3a1790ac955a4dcecb5741c3b6268e858468",
   "files": {
-    ".agents/agents/pr-writer.md": "bef3a5aab049ba6fef691a5035e2a5c3d793d24655d2f6c6340862dcf205e207",
-    ".agents/agents/reviewer.md": "622876392fc8684ba14abb764295db00c4b58d09fafb559c8962ad96a1069138",
-    ".agents/skills/code-comment-style/SKILL.md": "bce82202f032ca48cd5269ebd97ea14db3e8483fd32c72efe35e6ccf8fdcf998",
-    ".agents/skills/epic-chunk/SKILL.md": "cac513fd08ee9b147d209aa33ec24e2a666852e43ce06b1b66097f5ddc49cf4b",
-    ".agents/skills/pr-description-writing/SKILL.md": "4c3a68393b0ace488d582fb877de4ad348e5a674b9559768f27ab36468ab6b08",
-    ".agents/skills/pr-review-lens/SKILL.md": "55a27fdae488196ee46cd50c086ab1d0b307384d21d407e885b6fd395e5a7c55",
-    ".agents/skills/pr-thread-replies/SKILL.md": "003c08c302fde60225d25a27b9c22cbbd1a0b0d79e364c501a3da50a4fa0e33b",
-    ".agents/skills/pr-thread-replies/template.html": "7e0ad4e376db4e03006628fae97e476408d971890318d1c73cd11ed3b246be2c",
-    ".agents/skills/review-council/SKILL.md": "583a05f7c4b509af83a68b00f0233d756df5ef69ec2182a5ddef06f6b9108a7e",
-    ".husky/commit-msg": "3890929c619ad173ad6363e0984d5570c0e643ed4048c02e5d17065ae9bf6bca",
-    "commitlint.config.mjs": "63050099c85bda09d5da5968e639e7f93db340d0dce3893fc87113987999e087"
+    ".agents/agents/pr-writer.md": "9c273832cdb7810bbb1487fe7c98f89bc726c824fb251fdf792a3fb746cd36fd",
+    ".agents/agents/reviewer.md": "3b9fd54a0f486ff77457ad9d737c43400b242a110d64c7753428ee98cbdd529c",
+    ".agents/skills/code-comment-style/SKILL.md": "77e73da48517fec7807d4a274952f1e98bed8b61aa5f573ee3eba7ec9bf1f85f",
+    ".agents/skills/epic-chunk/SKILL.md": "1bb4c6b604774a0c2fbb9e078335adf87c88a193577a892ebf90ab2a8790478f",
+    ".agents/skills/pr-description-writing/SKILL.md": "eb476ab1d57c28c28b61076f0b01f3383c18cb3d32d7fc5214089f46f5f6eb8e",
+    ".agents/skills/pr-review-lens/SKILL.md": "c1c2689f4cd0931523e866b4d3195756f056b08e52aac6636a6e9a30b5ccbfaf",
+    ".agents/skills/pr-thread-replies/SKILL.md": "36ee685f3404c26f2f27fde912c0b7399b12d1800003bf6c16af7e8ca79874a9",
+    ".agents/skills/pr-thread-replies/template.html": "90f063737fa3f1f7309553163bad8b20e7b7c4dc0ba2b389e7722d7552e1199e",
+    ".agents/skills/review-council/SKILL.md": "8a58dd4c0950d1b1fa72f91da12870dcfb5e2b964d65e9ede2a603f0a7e321c9",
+    ".husky/commit-msg": "28a616e5cb4c46b5b3119b320c4aae6a4de9c8cc634e712fedbff6aa752aa148",
+    "commitlint.config.mjs": "b0acbdafc17f8ffc98a1858f0be9b9453f4e359800b7ca7b0a11e7dc0cf2bcee"
   }
 }
