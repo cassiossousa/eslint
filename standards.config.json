@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "submodulePath": ".standards",
+  "profile": "full",
+  "agentsMd": {
+    "file": "AGENTS.md",
+    "fragments": ["universal-rules", "commit-hygiene", "green-ci"]
+  },
+  "lintStaged": {
+    "ignore": [
+      ".standards/",
+      "scripts/",
+      "orchestrators/",
+      "lint-staged.config.mjs",
+      "commitlint.config.mjs"
+    ]
+  },
+  "gateConfig": {
+    "verify": {
+      "nestedParallel": [],
+      "suites": {
+        "all": ["check-standards-drift", "lint", "typecheck", "test", "build"],
+        "push": ["check-standards-drift", "lint", "typecheck", "test"],
+        "agent": ["lint", "typecheck"]
+      }
+    }
+  }
+}

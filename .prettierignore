@@ -1,0 +1,19 @@
+# Vendored dev-standards content - canonical upstream bytes, drift-gated.
+.standards/
+scripts/
+orchestrators/
+.husky/
+.devin/
+.agents/
+lint-staged.config.mjs
+commitlint.config.mjs
+standards.config.json
+AGENTS.md
+
+# Tooling artifacts
+node_modules/
+dist/
+coverage/
+
+# Generated / lockfiles
+package-lock.json
