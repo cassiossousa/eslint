@@ -1,6 +1,6 @@
 {
   "name": "@cassioss/eslint-plugin",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Opinionated ESLint rules for flat config: no lint suppressions, bounded || chains, and numeric-suffix filename bans.",
   "keywords": [
     "eslint",
