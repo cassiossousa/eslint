@@ -118,7 +118,7 @@ function calleeName(callNode: AstNode): string | null {
   return null;
 }
 
-export function isPredicateCallee(callNode: AstNode): boolean {
+function isPredicateCallee(callNode: AstNode): boolean {
   const name = calleeName(callNode);
   return name !== null && PREDICATE_CALLEE.test(name);
 }
