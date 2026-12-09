@@ -1,0 +1,16 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    uses: cassiossousa/dev-standards/.github/workflows/codeql.yml@a39234b0b098f10975b721afa7d82e68e8362b5f # v1.1.0+dead-code

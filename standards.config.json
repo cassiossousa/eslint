@@ -4,7 +4,11 @@
   "profile": "full",
   "agentsMd": {
     "file": "AGENTS.md",
-    "fragments": ["universal-rules", "commit-hygiene", "green-ci"]
+    "fragments": [
+      "universal-rules",
+      "commit-hygiene",
+      "green-ci"
+    ]
   },
   "gateConfig": {
     "verify": {
@@ -16,16 +20,21 @@
           "typecheck",
           "test",
           "test:coverage",
-          "build"
+          "build",
+          "check-dead-code"
         ],
         "push": [
           "check-standards-drift",
           "lint",
           "typecheck",
           "test",
-          "test:coverage"
+          "test:coverage",
+          "check-dead-code"
         ],
-        "agent": ["lint", "typecheck"]
+        "agent": [
+          "lint",
+          "typecheck"
+        ]
       }
     }
   }
