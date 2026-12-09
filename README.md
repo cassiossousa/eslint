@@ -1,3 +1,22 @@
+---
+title: '@cassioss/eslint-plugin'
+repo: https://github.com/cassiossousa/eslint
+featured: true
+category: tooling
+technologies:
+  - ESLint
+  - TypeScript
+  - Jest
+summary:
+  - Opinionated ESLint rules for flat config, distilled from gates used to guide agentic coding.
+  - Ships a self-contained recommended config covering complexity, dispatch, suppression, naming, and env-var hygiene.
+  - Each rule is documented with examples and covered by Jest RuleTester specs.
+highlights:
+  - Self-contained `configs.recommended` flat-config array
+  - Parser-agnostic filename rules via a stub parser
+  - Env-var rules share AST read detection with dynamic-key warnings
+---
+
 # @cassioss/eslint-plugin
 
 Opinionated ESLint rules for flat config, based on gates and protections used in other repositories to guide agentic coding.
