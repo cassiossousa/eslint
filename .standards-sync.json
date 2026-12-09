@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "submoduleSha": "a39234b0b098f10975b721afa7d82e68e8362b5f",
+  "submoduleSha": "e284a5aea4d95d49f72348926f827650eb3803c0",
   "files": {
     ".agents/agents/pr-writer.md": "9c273832cdb7810bbb1487fe7c98f89bc726c824fb251fdf792a3fb746cd36fd",
     ".agents/agents/reviewer.md": "3b9fd54a0f486ff77457ad9d737c43400b242a110d64c7753428ee98cbdd529c",
@@ -14,7 +14,6 @@
     ".agents/skills/prune-dead-code/SKILL.md": "f16e901acdc299e7d8aa8525d5f1e7dd1be95c0cf9a730f3046bddbb67dc9c23",
     ".agents/skills/review-council/SKILL.md": "8a58dd4c0950d1b1fa72f91da12870dcfb5e2b964d65e9ede2a603f0a7e321c9",
     ".devin/config.json": "427825e78ce977d433540f7efb960e44e3823671150069d4d4d61e487eca882e",
-    ".devin/hooks.v1.json": "3db3f830f65dca0313392267c70c1909d216cef66bb24c9a29d2ac0dbc9ac04c",
     ".husky/commit-msg": "28a616e5cb4c46b5b3119b320c4aae6a4de9c8cc634e712fedbff6aa752aa148",
     ".husky/pre-commit": "ae4820bc49544cd9ef5e2d0347425f8af129b132e2bd0eb8944311e57f9b29fc",
     ".husky/pre-push": "38601ad93a87f00b51e09459c1ebb747d05a9f90e8dc8d7367cff95d2a0457ec",
@@ -48,7 +47,7 @@
     "scripts/check-supply-chain.spec.mjs": "2be68cc649e081c218364cf451fa20e4bee8625e334c352200bb5df2eac102a2",
     "scripts/check-tree.mjs": "07cb578730b9a5cb6b396738f0bc2611f182e7af35b5bac567493d8dade1657b",
     "scripts/check-tree.spec.mjs": "ab9d1bb9e1b0989c87d54c689dda6cc9c56806831837a5a34e149377010e4364",
-    "scripts/check-vocabulary.mjs": "407fc67c79b457445da09fa7df1c6c72e08d664dfb034884d50091726988a737",
+    "scripts/check-vocabulary.mjs": "fe652a2f2b6120bb73f228c4895fdf85535713d9fc69977fe606e2e98d36d181",
     "scripts/check-vocabulary.spec.mjs": "16441cce2dc854afa371fcfb8d0f0f3d6b0c78010d2d90496f73fe350a4f0354",
     "scripts/chunk-files.mjs": "e58a8dbd2bea4c16972adeb91c2bcdaf58bba23c0eddf79b19fcea5dd89a2c56",
     "scripts/context-hook-fixture.mjs": "8587aae944fbf9d5b493b4fbfb75cfc96d38cbca70e5c7b9fcf7674457992711",

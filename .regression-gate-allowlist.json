@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/check-vocabulary.mjs",
+    "reason": "byte-synced vendored dev-standards gate file; spec coverage lives upstream in the dev-standards repo",
+    "scope": "test-mapping"
+  }
+]
