@@ -1,0 +1,7 @@
+name: eslint-plugin-codeql
+
+# security-and-quality = default + security-extended + code-quality queries.
+# The quality queries are the dead-code signal CodeQL adds on top of
+# knip/ESLint - findings are triaged as prune candidates.
+queries:
+  - uses: security-and-quality
