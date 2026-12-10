@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   text. Autofix folds Latin letters via NFKD plus a special table
   (`ß` -> `ss`, `ł` -> `l`); Cyrillic/Greek/CJK report without a fix.
 
+### Changed
+
+- Repository gates: knip dead-code gate, CodeQL configuration, and
+  dev-standards bump (drops devin guard hooks).
+
 ## [0.0.4] - 2026-12-08
 
 ### Added
@@ -33,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   declared in `.env.example`.
 - `@cassioss/no-dynamic-env-var` - warns on env reads through computed
   keys (warn severity in `recommended`).
+- Coverage gate.
 
 ### Changed
 
@@ -49,16 +55,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.2] - 2026-12-08
 
+### Added
+
+- dev-standards gates, hooks, and agent rules vendored via `.standards`
+  submodule.
+
 ### Changed
 
 - Replaced `no-long-conditional-chains` with `max-leaf-conditions`,
   which counts leaf conditions across `&&`, `||`, and `??` with
   configurable operators.
-
-### Added
-
-- dev-standards gates, hooks, and agent rules vendored via `.standards`
-  submodule.
 
 ## [0.0.1] - 2026-12-07
 
