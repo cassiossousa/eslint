@@ -11,15 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `@cassioss/no-non-ascii-symbols` - forbids non-ASCII punctuation and
-  symbols in source (typographic dashes, curly quotes, emoji) while
-  allowing accented letters; autofixes common characters via a built-in
-  replacement table restricted to substitutions that cannot be mistaken
-  for syntax. Options: `allow`, `replacements`.
-- `@cassioss/unicode-guard` - requires ASCII in identifiers and comments
-  while letters stay free in string literals, templates, regexes, and JSX
-  text. Autofix folds Latin letters via NFKD plus a special table
-  (`ß` -> `ss`, `ł` -> `l`); Cyrillic/Greek/CJK report without a fix.
+- `@cassioss/unicode-guard` - requires pure ASCII in identifiers and
+  comments while all characters stay free in string literals, templates,
+  regexes, and JSX text. Autofix folds Latin letters via NFKD plus a
+  special table (`ß` -> `ss`, `ł` -> `l`) and maps safe symbols
+  (`→` -> `->`, `—` -> `--`); Cyrillic/Greek/CJK/emoji and unsafe
+  symbols report without a fix.
 - knip dead-code gate, CodeQL configuration, and `prune-dead-code` skill
   (repository tooling).
 - This changelog.

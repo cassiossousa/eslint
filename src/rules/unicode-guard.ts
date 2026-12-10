@@ -1,23 +1,22 @@
-// Non-ASCII letters, numbers, and combining marks are allowed only in
-// content positions - string literals, template text, regex literals, JSX
-// text. Identifiers and comments are code-facing surfaces, so they must be
-// ASCII: `const cássio` and `// cássio` both fail. This complements
-// `no-non-ascii-symbols`, which owns every non-letterish symbol (dashes,
-// arrows, emoji) everywhere including strings - this rule never touches
-// those, so the two rules partition the Unicode space without overlap.
+// Non-ASCII is allowed only in content positions - string literals,
+// template text, regex literals, JSX text. Identifiers and comments are
+// code-facing surfaces, so they must be pure ASCII: `const cássio`,
+// `// → done`, and `// naïve` all fail while `const s = 'Cássio'` passes.
 //
 // Autofix folds Latin-script letters to ASCII (`á` -> `a`, `ß` -> `ss`,
 // `ł` -> `l`) via NFKD decomposition plus a small table for letters that
-// have no decomposition (ß, æ, œ, ø, đ, ł, IPA extensions, ...). Characters
-// with no reasonable ASCII substitute - Cyrillic/Greek homoglyphs, CJK,
-// rare scripts - are reported without a fix so a human decides; silently
-// folding a lookalike would hide the exact attack this rule exists to
-// catch. Identifier fixes are all-or-nothing per name and the folded name
-// must still be a valid identifier, so a fix can never produce syntax that
-// does not parse.
+// have no decomposition, and maps unambiguous symbols through a table
+// ported from the retired `no-non-ascii-symbols` rule - only substitutions
+// that cannot be mistaken for syntax (`→` -> `->`, `—` -> `--`,
+// `…` -> `...`). Characters with no safe substitute - Cyrillic/Greek
+// homoglyphs, CJK, quotes, emoji, content/legal glyphs - are reported
+// without a fix so a human decides; silently folding a lookalike would
+// hide the exact attack this rule exists to catch. Identifier fixes are
+// all-or-nothing per name and the folded name must still be a valid
+// identifier, so a fix can never produce syntax that does not parse.
 //
-// `.d.ts` files are skipped like `no-non-ascii-symbols`: declaration files
-// are generated/contract surface.
+// `.d.ts` files are skipped: declaration files are generated/contract
+// surface.
 
 import type { Rule } from 'eslint';
 
@@ -138,6 +137,64 @@ const SPECIAL_FOLDS: Record<string, string> = {
   ʍ: 'w',
 };
 
+// ASCII equivalents for unambiguous symbols, keyed by code point. Only
+// mappings whose output cannot be mistaken for syntax are included:
+// arrows other than `→`, quotes, angle brackets, and comparison operators
+// stay unmapped because ASCII lookalikes (`=>`, `"`, `<`, `<=`) can read
+// as operators or forge markup. `→` -> `->` and `§` -> `-` are inert in
+// every position these characters can occur (comments are the only
+// reachable surface - symbols cannot appear in identifiers).
+const SYMBOL_FOLDS = new Map<number, string>([
+  // Spaces and invisible format characters.
+  [0x00a0, ' '],
+  [0x1680, ' '],
+  [0x2000, ' '],
+  [0x2001, ' '],
+  [0x2002, ' '],
+  [0x2003, ' '],
+  [0x2004, ' '],
+  [0x2005, ' '],
+  [0x2006, ' '],
+  [0x2007, ' '],
+  [0x2008, ' '],
+  [0x2009, ' '],
+  [0x200a, ' '],
+  [0x202f, ' '],
+  [0x205f, ' '],
+  [0x3000, ' '],
+  [0x200b, ''],
+  [0x00ad, ''],
+  // Dashes and hyphens.
+  [0x2010, '-'],
+  [0x2011, '-'],
+  [0x2012, '-'],
+  [0x2013, '-'],
+  [0x2014, '--'],
+  [0x2015, '--'],
+  [0x2212, '-'],
+  // Ellipsis and bullets.
+  [0x2026, '...'],
+  [0x2022, '-'],
+  [0x2043, '-'],
+  [0x25e6, '-'],
+  [0x2219, '*'],
+  // Fraction and division slashes.
+  [0x2044, '/'],
+  [0x2215, '/'],
+  // Right arrow and section sign.
+  [0x2192, '->'],
+  [0x00a7, '-'],
+  // Math operators with word-like or symbol-only ASCII forms.
+  [0x00d7, 'x'],
+  [0x00f7, '/'],
+  [0x00b1, '+/-'],
+  [0x221a, 'sqrt'],
+  [0x00b0, 'deg'],
+  // Mathematical brackets - square brackets cannot open syntax.
+  [0x27e6, '['],
+  [0x27e7, ']'],
+]);
+
 // Folds one non-ASCII letterish code point to ASCII. Returns undefined
 // when no safe substitute exists.
 function foldChar(ch: string): string | undefined {
@@ -153,20 +210,28 @@ interface FoldResult {
   unmapped: string[];
 }
 
-// Folds every non-ASCII letterish code point; other characters (ASCII,
-// symbols owned by no-non-ascii-symbols) pass through untouched. unmapped
-// collects code points with no substitute - any entry makes the node
-// unfixable so a partial fold never ships.
+// Resolves one non-ASCII code point: letters fold through foldChar,
+// symbols through SYMBOL_FOLDS. Returns undefined when no substitute
+// exists.
+function foldCodePoint(ch: string): string | undefined {
+  const cp = ch.codePointAt(0) as number;
+  if (LETTERISH.test(ch)) return foldChar(ch);
+  return SYMBOL_FOLDS.get(cp);
+}
+
+// Folds every non-ASCII code point; ASCII characters pass through
+// untouched. unmapped collects code points with no substitute - any entry
+// makes the node unfixable so a partial fold never ships.
 function foldText(text: string): FoldResult {
   let out = '';
   const unmapped = new Set<string>();
   for (const ch of text) {
     const cp = ch.codePointAt(0) as number;
-    if (cp <= 0x7e || !LETTERISH.test(ch)) {
+    if (cp <= 0x7e) {
       out += ch;
       continue;
     }
-    const folded = foldChar(ch);
+    const folded = foldCodePoint(ch);
     if (folded === undefined) {
       unmapped.add(ch);
       out += ch;
@@ -177,10 +242,9 @@ function foldText(text: string): FoldResult {
   return { text: out, unmapped: [...unmapped] };
 }
 
-function hasNonAsciiLetterish(text: string): boolean {
+function hasNonAscii(text: string): boolean {
   for (const ch of text) {
-    const cp = ch.codePointAt(0) as number;
-    if (cp > 0x7e && LETTERISH.test(ch)) return true;
+    if ((ch.codePointAt(0) as number) > 0x7e) return true;
   }
   return false;
 }
@@ -190,19 +254,19 @@ const rule: Rule.RuleModule = {
     type: 'problem',
     docs: {
       description:
-        'Require ASCII in identifiers and comments - fold accented Latin letters to ASCII equivalents; leave letters free in string literals and other content positions.',
+        'Require ASCII in identifiers and comments - fold accented letters and safe symbols to ASCII equivalents; leave all characters free in string literals and other content positions.',
     },
     fixable: 'code',
     schema: [],
     messages: {
       nonAsciiIdentifier:
-        'Identifier "{{name}}" contains non-ASCII letters - use the ASCII form "{{replacement}}".',
+        'Identifier "{{name}}" contains non-ASCII characters - use the ASCII form "{{replacement}}".',
       unfixableIdentifier:
-        'Identifier "{{name}}" contains non-ASCII letters with no ASCII equivalent ({{chars}}) - rename it manually.',
+        'Identifier "{{name}}" contains non-ASCII characters with no ASCII equivalent ({{chars}}) - rename it manually.',
       nonAsciiComment:
-        'Comment contains non-ASCII letters - they are replaced with ASCII equivalents.',
+        'Comment contains non-ASCII characters - they are replaced with ASCII equivalents.',
       unfixableComment:
-        'Comment contains non-ASCII letters with no ASCII equivalent ({{chars}}) - rewrite the comment in ASCII.',
+        'Comment contains non-ASCII characters with no ASCII equivalent ({{chars}}) - rewrite the comment in ASCII.',
     },
   },
   create(context) {
@@ -214,7 +278,7 @@ const rule: Rule.RuleModule = {
 
     function checkName(name: string, node: NameCarrier, nameOffset = 0) {
       const { loc, range } = node;
-      if (!loc || !range || !hasNonAsciiLetterish(name)) return;
+      if (!loc || !range || !hasNonAscii(name)) return;
       const { text, unmapped } = foldText(name);
       const fixable =
         unmapped.length === 0 && text !== name && IDENTIFIER_SAFE.test(text);
@@ -239,7 +303,7 @@ const rule: Rule.RuleModule = {
       comment: Locatable & { type: string; value: string },
     ) {
       const { loc, range } = comment;
-      if (!loc || !range || !hasNonAsciiLetterish(comment.value)) return;
+      if (!loc || !range || !hasNonAscii(comment.value)) return;
       const { text, unmapped } = foldText(comment.value);
       const fixable = unmapped.length === 0 && text !== comment.value;
       if (!fixable) {

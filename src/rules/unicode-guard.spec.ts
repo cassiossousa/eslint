@@ -18,19 +18,17 @@ ruleTester.run('unicode-guard', rule, {
   valid: [
     // ASCII identifiers and comments are fine.
     { code: 'const cassio = 1;\n// plain comment\n', filename: 'a.ts' },
-    // Content positions keep their letters: strings, templates, regex,
-    // JSX text are never Identifier/comment nodes.
+    // Content positions keep everything: strings, templates, regex, and
+    // JSX text are never Identifier/comment nodes, so symbols pass too.
     {
-      code: 'const s = "Cássio";\nconst t = `olá ${name}`;\nconst r = /pr[óo]ximo/;\n',
+      code: 'const s = "Cássio → § 🎉";\nconst t = `olá ${name}`;\nconst r = /pr[óo]ximo/;\n',
       filename: 'a.ts',
     },
     {
-      code: 'const el = <p>Olá, Cássio</p>;\n',
+      code: 'const el = <p>Olá, Cássio →</p>;\n',
       filename: 'a.tsx',
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     },
-    // Non-letterish symbols are no-non-ascii-symbols' domain, not ours.
-    { code: '// arrow -> section §\nconst x = 1;\n', filename: 'a.ts' },
     // .d.ts exemption is covered in the TypeScript block below (`declare`
     // needs the TS parser).
     // Identifier-safe fold edge: a name folding to a leading digit stays
@@ -111,16 +109,29 @@ ruleTester.run('unicode-guard', rule, {
     {
       code: '/* résumé — straße */\nconst x = 1;\n',
       filename: 'a.ts',
-      output: '/* resume — strasse */\nconst x = 1;\n',
+      output: '/* resume -- strasse */\nconst x = 1;\n',
       errors: [{ messageId: 'nonAsciiComment' }],
     },
     {
-      // Comments keep non-letterish characters untouched - the em dash is
-      // no-non-ascii-symbols' job; unicode-guard only folds letters.
-      code: '/* naïve → résumé */\n',
+      // Symbols with safe ASCII forms fold alongside letters.
+      code: '/* naïve → résumé § … */\n',
       filename: 'a.ts',
-      output: '/* naive → resume */\n',
+      output: '/* naive -> resume - ... */\n',
       errors: [{ messageId: 'nonAsciiComment' }],
+    },
+    {
+      // Emoji and unmapped symbols have no substitute - error, no fix.
+      code: '// shipped 🎉 ©\nconst x = 1;\n',
+      filename: 'a.ts',
+      output: null,
+      errors: [{ messageId: 'unfixableComment' }],
+    },
+    {
+      // ZWJ is legal inside identifiers but has no substitute.
+      code: 'const a‍b = 1;\n',
+      filename: 'a.ts',
+      output: null,
+      errors: [{ messageId: 'unfixableIdentifier' }],
     },
     {
       // CJK letters have no substitute - error, no autofix.

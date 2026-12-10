@@ -18,7 +18,6 @@ import noBooleanDispatch from './rules/no-boolean-dispatch';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noLintSuppressions from './rules/no-lint-suppressions';
-import noNonAsciiSymbols from './rules/no-non-ascii-symbols';
 import noNumberSuffix from './rules/no-number-suffix';
 import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
 import unicodeGuard from './rules/unicode-guard';
@@ -34,7 +33,6 @@ const plugin: ESLint.Plugin = {
     'max-leaf-conditions': maxLeafConditions,
     'no-boolean-dispatch': noBooleanDispatch,
     'no-lint-suppressions': noLintSuppressions,
-    'no-non-ascii-symbols': noNonAsciiSymbols,
     'no-filename-number-suffix': noFilenameNumberSuffix,
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
@@ -56,7 +54,6 @@ const recommended: Linter.Config[] = [
       '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
-      '@cassioss/no-non-ascii-symbols': 'error',
       '@cassioss/no-number-suffix': 'error',
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'warn',
