@@ -21,7 +21,8 @@
           "test",
           "test:coverage",
           "build",
-          "check-dead-code"
+          "check-dead-code",
+          "confirm-allowlist"
         ],
         "push": [
           "check-standards-drift",
@@ -29,7 +30,8 @@
           "typecheck",
           "test",
           "test:coverage",
-          "check-dead-code"
+          "check-dead-code",
+          "confirm-allowlist"
         ],
         "agent": [
           "lint",
