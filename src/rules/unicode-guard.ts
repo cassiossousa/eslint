@@ -141,7 +141,7 @@ const SPECIAL_FOLDS: Record<string, string> = {
 // mappings whose output cannot be mistaken for syntax are included:
 // arrows other than `→`, quotes, angle brackets, and comparison operators
 // stay unmapped because ASCII lookalikes (`=>`, `"`, `<`, `<=`) can read
-// as operators or forge markup. `→` -> `->` and `§` -> `-` are inert in
+// as operators or forge markup. `→` -> `->` and `§` -> `#` are inert in
 // every position these characters can occur (comments are the only
 // reachable surface - symbols cannot appear in identifiers).
 const SYMBOL_FOLDS = new Map<number, string>([
@@ -183,7 +183,7 @@ const SYMBOL_FOLDS = new Map<number, string>([
   [0x2215, '/'],
   // Right arrow and section sign.
   [0x2192, '->'],
-  [0x00a7, '-'],
+  [0x00a7, '#'],
   // Math operators with word-like or symbol-only ASCII forms.
   [0x00d7, 'x'],
   [0x00f7, '/'],
