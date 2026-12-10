@@ -20,11 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while letters stay free in string literals, templates, regexes, and JSX
   text. Autofix folds Latin letters via NFKD plus a special table
   (`ß` -> `ss`, `ł` -> `l`); Cyrillic/Greek/CJK report without a fix.
+- knip dead-code gate, CodeQL configuration, and `prune-dead-code` skill
+  (repository tooling).
+- This changelog.
 
 ### Changed
 
-- Repository gates: knip dead-code gate, CodeQL configuration, and
-  dev-standards bump (drops devin guard hooks).
+- dev-standards bump: drops devin guard hooks wiring.
+
+### Documentation
+
+- Project metadata added to README.
 
 ## [0.0.4] - 2026-12-08
 
@@ -38,11 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   declared in `.env.example`.
 - `@cassioss/no-dynamic-env-var` - warns on env reads through computed
   keys (warn severity in `recommended`).
-- Coverage gate.
+- Coverage gate (`jest --coverage`).
 
 ### Changed
 
 - Renamed `no-numeric-suffix` to `no-number-suffix`.
+
+### Documentation
+
+- `main` requires PR + green CI checks, squash-only merges.
 
 ## [0.0.3] - 2026-12-08
 
@@ -58,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - dev-standards gates, hooks, and agent rules vendored via `.standards`
-  submodule.
+  submodule with profile sync.
 
 ### Changed
 
@@ -66,10 +76,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which counts leaf conditions across `&&`, `||`, and `??` with
   configurable operators.
 
+### Documentation
+
+- README formatting cleanup and expanded rule descriptions with
+  rationale.
+- Governance notes: squash-merge-only on `main`; corrected to allow
+  direct pushes (superseded by the PR-required rule in 0.0.4).
+
 ## [0.0.1] - 2026-12-07
 
 ### Added
 
-- Initial release: `no-long-conditional-chains`, `no-lint-suppressions`,
-  and `no-numeric-suffix` rules with a self-contained flat-config
+- Initial release: `@cassioss/eslint-plugin` package scaffold with
+  `no-long-conditional-chains`, `no-lint-suppressions`, and
+  `no-numeric-suffix` rules plus a self-contained flat-config
   `recommended`.
