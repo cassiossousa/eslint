@@ -8,7 +8,7 @@ pure ASCII:
 
 ```ts
 const cássio = 1;        // error - autofix -> const cassio = 1
-// ação → done §        // error - autofix -> // acao -> done -
+// ação → done §        // error - autofix -> // acao -> done #
 const name = 'Cássio →'; // passes - strings are content
 const r = /pr[óo]ximo/;  // passes - regexes are content
 const el = <p>Olá</p>;   // passes - JSX text is content
@@ -52,7 +52,7 @@ NFD input (`e` + combining acute) folds identically to NFC.
 | `∙`                          | `*`       |
 | `⁄`, `∕`                     | `/`       |
 | `→`                          | `->`      |
-| `§`                          | `-`       |
+| `§`                          | `#`       |
 | `×`                          | `x`       |
 | `÷`                          | `/`       |
 | `±`                          | `+/-`     |
@@ -93,7 +93,7 @@ obj.naïve; // -> obj.naive;
 class Repo {
   #cássio = 1;
 } // -> #cassio
-// Construção → módulo §      // -> // Construcao -> modulo -
+// Construção → módulo §      // -> // Construcao -> modulo #
 const сassio = 1; // Cyrillic с - error, NO autofix
 // shipped 🎉                  // emoji - error, NO autofix
 ```

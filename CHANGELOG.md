@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comments while all characters stay free in string literals, templates,
   regexes, and JSX text. Autofix folds Latin letters via NFKD plus a
   special table (`ß` -> `ss`, `ł` -> `l`) and maps safe symbols
-  (`→` -> `->`, `—` -> `--`); Cyrillic/Greek/CJK/emoji and unsafe
-  symbols report without a fix.
+  (`→` -> `->`, `§` -> `#`, `—` -> `--`); Cyrillic/Greek/CJK/emoji and
+  unsafe symbols report without a fix.
 - knip dead-code gate, CodeQL configuration, and `prune-dead-code` skill
   (repository tooling).
 - This changelog.

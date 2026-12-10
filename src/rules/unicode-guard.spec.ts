@@ -116,7 +116,7 @@ ruleTester.run('unicode-guard', rule, {
       // Symbols with safe ASCII forms fold alongside letters.
       code: '/* naïve → résumé § … */\n',
       filename: 'a.ts',
-      output: '/* naive -> resume - ... */\n',
+      output: '/* naive -> resume # ... */\n',
       errors: [{ messageId: 'nonAsciiComment' }],
     },
     {
