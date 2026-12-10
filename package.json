@@ -10,7 +10,7 @@
     "static-analysis"
   ],
   "license": "MIT",
-  "author": "C\u00c3\u00a1ssio dos Santos Sousa",
+  "author": "Cassio dos Santos Sousa",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cassiossousa/eslint.git"

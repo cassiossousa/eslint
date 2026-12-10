@@ -21,6 +21,7 @@ import noLintSuppressions from './rules/no-lint-suppressions';
 import noNonAsciiSymbols from './rules/no-non-ascii-symbols';
 import noNumberSuffix from './rules/no-number-suffix';
 import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
+import unicodeGuard from './rules/unicode-guard';
 import { stubParser } from './stub-parser';
 
 const plugin: ESLint.Plugin = {
@@ -38,6 +39,7 @@ const plugin: ESLint.Plugin = {
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
+    'unicode-guard': unicodeGuard,
   },
 };
 
@@ -58,6 +60,7 @@ const recommended: Linter.Config[] = [
       '@cassioss/no-number-suffix': 'error',
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'warn',
+      '@cassioss/unicode-guard': 'error',
     },
   },
   {

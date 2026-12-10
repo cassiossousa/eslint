@@ -30,6 +30,7 @@ describe('@cassioss/eslint-plugin', () => {
         'no-number-suffix',
         'no-undeclared-env-var',
         'no-dynamic-env-var',
+        'unicode-guard',
       ]),
     );
   });
@@ -50,6 +51,7 @@ describe('@cassioss/eslint-plugin', () => {
       '@cassioss/no-number-suffix': 'error',
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'warn',
+      '@cassioss/unicode-guard': 'error',
     });
     for (const ruleId of Object.keys(plugin.rules ?? {})) {
       expect(enabledRules).toContain(`@cassioss/${ruleId}`);
