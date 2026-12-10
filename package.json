@@ -47,6 +47,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "check-dead-code": "knip",
     "check-standards-drift": "node .standards/sync/sync-standards.mjs check",
+    "confirm-allowlist": "node scripts/confirm-allowlist.mjs",
     "lint": "eslint .",
     "lint-staged": "lint-staged",
     "prepack": "npm run build",
