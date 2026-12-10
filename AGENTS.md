@@ -77,6 +77,14 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
   which no tool can check against `.env.example`. Warn severity in
   `recommended`: a deliberate dynamic lookup is a legitimate escape
   hatch, but it should stay visible.
+- `unicode-guard` - requires pure ASCII in identifiers (`Identifier`,
+  `JSXIdentifier`, `PrivateIdentifier`) and comments; string literals,
+  template text, regexes, and JSX text are content positions and keep
+  every character (`'Cássio → §'` passes). Autofix folds Latin letters
+  via NFKD plus a special table (ß->ss, ł->l, ...) and maps safe symbols
+  (→->`->`, —->`--`, …->`...`); Cyrillic/Greek/CJK/emoji and unsafe
+  symbols (quotes, other arrows, ⟨⟩) have no substitute and report
+  without a fix.
 
 ## Dependencies
 
