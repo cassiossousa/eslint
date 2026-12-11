@@ -1,19 +1,23 @@
 // Non-ASCII is allowed only in content positions - string literals,
 // template text, regex literals, JSX text. Identifiers and comments are
-// code-facing surfaces, so they must be pure ASCII: `const cássio`,
-// `// → done`, and `// naïve` all fail while `const s = 'Cássio'` passes.
+// code-facing surfaces, so they must be pure ASCII: `const cassio`
+// spelled with an accented a, `// <arrow> done`, and `// naive` spelled
+// with a diaeresis all fail while the same name inside a string
+// literal passes.
 //
-// Autofix folds Latin-script letters to ASCII (`á` -> `a`, `ß` -> `ss`,
-// `ł` -> `l`) via NFKD decomposition plus a small table for letters that
-// have no decomposition, and maps unambiguous symbols through a table
-// ported from the retired `no-non-ascii-symbols` rule - only substitutions
-// that cannot be mistaken for syntax (`→` -> `->`, `—` -> `--`,
-// `…` -> `...`). Characters with no safe substitute - Cyrillic/Greek
-// homoglyphs, CJK, quotes, emoji, content/legal glyphs - are reported
-// without a fix so a human decides; silently folding a lookalike would
-// hide the exact attack this rule exists to catch. Identifier fixes are
-// all-or-nothing per name and the folded name must still be a valid
-// identifier, so a fix can never produce syntax that does not parse.
+// Autofix folds Latin-script letters to ASCII (accented vowels -> base
+// letter, sharp-s -> `ss`, l-stroke -> `l`) via NFKD decomposition plus
+// a small table for letters that have no decomposition, and maps
+// unambiguous symbols through a table ported from the retired
+// `no-non-ascii-symbols` rule - only substitutions that cannot be
+// mistaken for syntax (rightwards arrow -> `->`, em dash -> `--`,
+// ellipsis -> `...`). Characters with no safe substitute -
+// Cyrillic/Greek homoglyphs, CJK, quotes, emoji, content/legal glyphs -
+// are reported without a fix so a human decides; silently folding a
+// lookalike would hide the exact attack this rule exists to catch.
+// Identifier fixes are all-or-nothing per name and the folded name
+// must still be a valid identifier, so a fix can never produce syntax
+// that does not parse.
 //
 // `.d.ts` files are skipped: declaration files are generated/contract
 // surface.
@@ -47,103 +51,103 @@ interface NameCarrier extends Locatable {
 // covers all accented vowels, ligatures, fullwidth forms, and enclosed
 // numerics. Non-Latin scripts (Cyrillic, Greek, CJK, ...) are deliberately
 // absent: no substitute is reasonable, so they stay manual errors.
-const SPECIAL_FOLDS: Record<string, string> = {
+const SPECIAL_FOLDS = new Map<string, string>([
   // Latin-1 supplement.
-  ß: 'ss',
-  æ: 'ae',
-  œ: 'oe',
-  ø: 'o',
-  ð: 'd',
-  þ: 'th',
-  Ð: 'D',
-  Æ: 'AE',
-  Œ: 'OE',
-  Ø: 'O',
-  Þ: 'TH',
+  ['ß', 'ss'],
+  ['æ', 'ae'],
+  ['œ', 'oe'],
+  ['ø', 'o'],
+  ['ð', 'd'],
+  ['þ', 'th'],
+  ['Ð', 'D'],
+  ['Æ', 'AE'],
+  ['Œ', 'OE'],
+  ['Ø', 'O'],
+  ['Þ', 'TH'],
   // Latin Extended-A.
-  đ: 'd',
-  Đ: 'D',
-  ħ: 'h',
-  Ħ: 'H',
-  ı: 'i',
-  ĸ: 'k',
-  ł: 'l',
-  Ł: 'L',
-  ŉ: 'n',
-  ŋ: 'n',
-  Ŋ: 'N',
-  ŧ: 't',
-  Ŧ: 'T',
-  ƒ: 'f',
-  Ƒ: 'F',
-  ȷ: 'j',
-  ƀ: 'b',
-  Ɓ: 'B',
-  Ƃ: 'B',
-  ƃ: 'b',
-  Ƈ: 'C',
-  ƈ: 'c',
-  Ɗ: 'D',
-  Ƌ: 'd',
-  ƌ: 'd',
-  ƍ: 'd',
-  Ɛ: 'E',
-  Ɠ: 'G',
-  Ɣ: 'G',
-  Ɩ: 'I',
-  Ɨ: 'I',
-  Ƙ: 'K',
-  ƚ: 'l',
-  ƛ: 'l',
-  Ɯ: 'O',
-  Ɲ: 'N',
-  Ɵ: 'O',
-  Ƣ: 'OI',
-  ƣ: 'oi',
-  Ƥ: 'P',
-  ƥ: 'p',
-  ƫ: 't',
-  Ƭ: 'T',
-  ƭ: 't',
-  Ʈ: 'T',
-  Ʋ: 'V',
-  Ƴ: 'Y',
-  ƴ: 'y',
-  Ƶ: 'Z',
-  ƶ: 'z',
-  ǥ: 'g',
-  ǧ: 'g',
-  ǩ: 'k',
+  ['đ', 'd'],
+  ['Đ', 'D'],
+  ['ħ', 'h'],
+  ['Ħ', 'H'],
+  ['ı', 'i'],
+  ['ĸ', 'k'],
+  ['ł', 'l'],
+  ['Ł', 'L'],
+  ['ŉ', 'n'],
+  ['ŋ', 'n'],
+  ['Ŋ', 'N'],
+  ['ŧ', 't'],
+  ['Ŧ', 'T'],
+  ['ƒ', 'f'],
+  ['Ƒ', 'F'],
+  ['ȷ', 'j'],
+  ['ƀ', 'b'],
+  ['Ɓ', 'B'],
+  ['Ƃ', 'B'],
+  ['ƃ', 'b'],
+  ['Ƈ', 'C'],
+  ['ƈ', 'c'],
+  ['Ɗ', 'D'],
+  ['Ƌ', 'd'],
+  ['ƌ', 'd'],
+  ['ƍ', 'd'],
+  ['Ɛ', 'E'],
+  ['Ɠ', 'G'],
+  ['Ɣ', 'G'],
+  ['Ɩ', 'I'],
+  ['Ɨ', 'I'],
+  ['Ƙ', 'K'],
+  ['ƚ', 'l'],
+  ['ƛ', 'l'],
+  ['Ɯ', 'O'],
+  ['Ɲ', 'N'],
+  ['Ɵ', 'O'],
+  ['Ƣ', 'OI'],
+  ['ƣ', 'oi'],
+  ['Ƥ', 'P'],
+  ['ƥ', 'p'],
+  ['ƫ', 't'],
+  ['Ƭ', 'T'],
+  ['ƭ', 't'],
+  ['Ʈ', 'T'],
+  ['Ʋ', 'V'],
+  ['Ƴ', 'Y'],
+  ['ƴ', 'y'],
+  ['Ƶ', 'Z'],
+  ['ƶ', 'z'],
+  ['ǥ', 'g'],
+  ['ǧ', 'g'],
+  ['ǩ', 'k'],
   // IPA Extensions - phonetic letters with conventional ASCII spellings.
-  ə: 'e',
-  ɛ: 'e',
-  ɪ: 'i',
-  ʊ: 'u',
-  ɔ: 'o',
-  ɐ: 'a',
-  ɒ: 'a',
-  ɟ: 'j',
-  ɡ: 'g',
-  ɲ: 'n',
-  ɳ: 'n',
-  ɽ: 'r',
-  ɖ: 'd',
-  ʈ: 't',
-  ʂ: 's',
-  ʐ: 'z',
-  ʃ: 'sh',
-  ʒ: 'zh',
-  ʋ: 'v',
-  ʍ: 'w',
-};
+  ['ə', 'e'],
+  ['ɛ', 'e'],
+  ['ɪ', 'i'],
+  ['ʊ', 'u'],
+  ['ɔ', 'o'],
+  ['ɐ', 'a'],
+  ['ɒ', 'a'],
+  ['ɟ', 'j'],
+  ['ɡ', 'g'],
+  ['ɲ', 'n'],
+  ['ɳ', 'n'],
+  ['ɽ', 'r'],
+  ['ɖ', 'd'],
+  ['ʈ', 't'],
+  ['ʂ', 's'],
+  ['ʐ', 'z'],
+  ['ʃ', 'sh'],
+  ['ʒ', 'zh'],
+  ['ʋ', 'v'],
+  ['ʍ', 'w'],
+]);
 
 // ASCII equivalents for unambiguous symbols, keyed by code point. Only
 // mappings whose output cannot be mistaken for syntax are included:
-// arrows other than `→`, quotes, angle brackets, and comparison operators
-// stay unmapped because ASCII lookalikes (`=>`, `"`, `<`, `<=`) can read
-// as operators or forge markup. `→` -> `->` and `§` -> `#` are inert in
-// every position these characters can occur (comments are the only
-// reachable surface - symbols cannot appear in identifiers).
+// arrows other than U+2192, quotes, angle brackets, and comparison
+// operators stay unmapped because ASCII lookalikes (`=>`, `"`, `<`, `<=`)
+// can read as operators or forge markup. U+2192 -> `->` and U+00A7 -> `#`
+// are inert in every position these characters can occur (comments are
+// the only reachable surface - symbols cannot appear in identifiers).
 const SYMBOL_FOLDS = new Map<number, string>([
   // Spaces and invisible format characters.
   [0x00a0, ' '],
@@ -198,7 +202,7 @@ const SYMBOL_FOLDS = new Map<number, string>([
 // Folds one non-ASCII letterish code point to ASCII. Returns undefined
 // when no safe substitute exists.
 function foldChar(ch: string): string | undefined {
-  const special = SPECIAL_FOLDS[ch];
+  const special = SPECIAL_FOLDS.get(ch);
   if (special !== undefined) return special;
   const folded = ch.normalize('NFKD').replace(/\p{M}/gu, '');
   if (folded === '') return '';

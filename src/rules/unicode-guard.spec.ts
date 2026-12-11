@@ -63,7 +63,7 @@ ruleTester.run('unicode-guard', rule, {
       ],
     },
     {
-      // ß and ł have no decomposition - the special table covers them.
+      // Sharp-s and l-stroke have no decomposition - the table covers them.
       code: 'const straße = 1;\nconst łukasz = 2;\n',
       filename: 'a.ts',
       output: 'const strasse = 1;\nconst lukasz = 2;\n',

@@ -113,15 +113,17 @@ function isAssignmentTarget(node: AstNode): boolean {
     ) {
       return true;
     }
-    if (
-      (parent.type === 'Property' &&
-        (parent as unknown as { value?: AstNode }).value === current) ||
+    const isPropertyValue =
+      parent.type === 'Property' &&
+      (parent as unknown as { value?: AstNode }).value === current;
+    const isPatternElement =
       parent.type === 'ArrayPattern' ||
       parent.type === 'ObjectPattern' ||
-      (parent.type === 'AssignmentPattern' &&
-        (parent as unknown as { left?: AstNode }).left === current) ||
-      parent.type === 'RestElement'
-    ) {
+      parent.type === 'RestElement';
+    const isAssignmentLeft =
+      parent.type === 'AssignmentPattern' &&
+      (parent as unknown as { left?: AstNode }).left === current;
+    if (isPropertyValue || isPatternElement || isAssignmentLeft) {
       current = parent;
       continue;
     }
