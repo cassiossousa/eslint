@@ -35,7 +35,22 @@
 
 import type { Rule } from 'eslint';
 
-type AstNode = Rule.Node;
+import {
+  type AstNode,
+  callParts,
+  DEFAULT_TEST_FUNCTIONS,
+  isAstNode,
+  isExpectCall,
+  isTestCall,
+  memberParts,
+  nodeArguments,
+  propertyName,
+  staticKeyName,
+  stringLiteral,
+  testCallback,
+  testName,
+  unwrapExpression,
+} from '../spec-ast';
 
 const STRONG_MATCHERS = new Set([
   'toHaveTextContent',
@@ -72,8 +87,6 @@ const STRONG_MATCHERS = new Set([
 ]);
 
 const BARE_CALL_MATCHERS = new Set(['toHaveBeenCalled']);
-
-const DEFAULT_TEST_FUNCTIONS = ['it', 'test'];
 
 const CHAIN_LINKS = new Set(['not', 'resolves', 'rejects']);
 
@@ -167,129 +180,6 @@ interface ExpectChain {
   assertedLiteral: string | null;
 }
 
-interface MemberParts {
-  object?: AstNode;
-  property?: AstNode;
-  computed?: boolean;
-}
-
-interface CallParts {
-  callee?: AstNode;
-  arguments?: unknown;
-}
-
-function memberParts(node: AstNode): MemberParts {
-  return node as unknown as MemberParts;
-}
-
-function callParts(node: AstNode): CallParts {
-  return node as unknown as CallParts;
-}
-
-function nodeArguments(node: AstNode): AstNode[] {
-  const args = callParts(node).arguments;
-  return Array.isArray(args) ? (args as AstNode[]) : [];
-}
-
-function propertyName(member: AstNode): string | null {
-  const parts = memberParts(member);
-  const property = parts.property;
-  if (parts.computed === true || property === undefined) return null;
-  if (property.type !== 'Identifier') return null;
-  return property.name;
-}
-
-function isCalleeNamed(node: AstNode | undefined, names: ReadonlySet<string>) {
-  return (
-    node !== undefined &&
-    node.type === 'Identifier' &&
-    names.has((node as { name: string }).name)
-  );
-}
-
-function isIdentifierNamed(node: AstNode | undefined, name: string): boolean {
-  return (
-    node !== undefined &&
-    node.type === 'Identifier' &&
-    (node as { name: string }).name === name
-  );
-}
-
-function isExpectCall(node: AstNode | undefined): boolean {
-  if (node === undefined || node.type !== 'CallExpression') return false;
-  const callee = callParts(node).callee;
-  if (isCalleeNamed(callee, new Set(['expect']))) return true;
-  // Vitest's expect.soft(...) asserts without aborting the test - same
-  // chain shape, so it is inspected identically.
-  if (
-    callee !== undefined &&
-    callee.type === 'MemberExpression' &&
-    memberParts(callee).computed !== true
-  ) {
-    const parts = memberParts(callee);
-    return (
-      isIdentifierNamed(parts.object, 'expect') &&
-      isIdentifierNamed(parts.property, 'soft')
-    );
-  }
-  return false;
-}
-
-function isFunctionNode(node: AstNode | undefined): boolean {
-  return (
-    node !== undefined &&
-    (node.type === 'ArrowFunctionExpression' ||
-      node.type === 'FunctionExpression')
-  );
-}
-
-function testCallback(node: AstNode): AstNode | null {
-  const args = nodeArguments(node);
-  const last = args[args.length - 1];
-  return isFunctionNode(last) ? (last as AstNode) : null;
-}
-
-/**
- * True when `node` declares a test block: `it(...)`, `it.skip(...)`,
- * `it.each(...)(...)`, or any configured testFunctions name.
- */
-function isTestCall(node: AstNode, testFunctions: ReadonlySet<string>) {
-  if (node.type !== 'CallExpression') return false;
-  const callee = callParts(node).callee;
-  if (callee === undefined) return false;
-
-  if (callee.type === 'Identifier') {
-    return isCalleeNamed(callee, testFunctions);
-  }
-
-  if (callee.type === 'MemberExpression') {
-    // it.skip(...), it.only(...), it.concurrent(...)
-    return isCalleeNamed(memberParts(callee).object, testFunctions);
-  }
-
-  if (callee.type === 'CallExpression') {
-    // it.each(cases)(name, fn) - the outer callee is the each() call.
-    const inner = callParts(callee).callee;
-    return (
-      inner !== undefined &&
-      inner.type === 'MemberExpression' &&
-      isCalleeNamed(memberParts(inner).object, testFunctions)
-    );
-  }
-
-  return false;
-}
-
-function testName(node: AstNode): string | null {
-  const first = nodeArguments(node)[0] as
-    { type?: string; value?: unknown } | undefined;
-  return first !== undefined &&
-    first.type === 'Literal' &&
-    typeof first.value === 'string'
-    ? first.value
-    : null;
-}
-
 function isDomSignal(node: AstNode): boolean {
   if (node.type !== 'CallExpression') return false;
   const callee = callParts(node).callee;
@@ -311,78 +201,6 @@ function isDomSignal(node: AstNode): boolean {
     );
   }
   return false;
-}
-
-// String literal or no-substitution template (`'X'`, `"X"`, `` `X` ``).
-function stringLiteral(node: AstNode | undefined): string | null {
-  if (node === undefined) return null;
-  if (node.type === 'Literal') {
-    const value = (node as { value?: unknown }).value;
-    return typeof value === 'string' ? value : null;
-  }
-  if (node.type === 'TemplateLiteral') {
-    const template = node as {
-      expressions?: unknown[];
-      quasis?: { value?: { cooked?: unknown } }[];
-    };
-    if (
-      Array.isArray(template.expressions) &&
-      template.expressions.length > 0
-    ) {
-      return null;
-    }
-    const quasis = template.quasis;
-    if (!Array.isArray(quasis) || quasis.length !== 1) return null;
-    const cooked = quasis[0]?.value?.cooked;
-    return typeof cooked === 'string' ? cooked : null;
-  }
-  return null;
-}
-
-// Unwrap expression wrappers so `expect(await screen.findByText('X'))`
-// and `expect((x as T)!)` still resolve to the inner call/identifier -
-// awaiting or casting must not hide the queried literal. AwaitExpression
-// carries `.argument`; every other wrapper carries `.expression`.
-// Node types that wrap an inner expression without changing semantics.
-const UNWRAP_EXPRESSION_TYPES = new Set([
-  'AwaitExpression',
-  'TSAsExpression',
-  'TSTypeAssertion',
-  'TSSatisfiesExpression',
-  'TSNonNullExpression',
-  'ChainExpression',
-]);
-
-function unwrapExpression(node: AstNode | undefined): AstNode | undefined {
-  let current = node;
-  for (let depth = 0; depth < 4 && current !== undefined; depth += 1) {
-    const type = (current as { type: string }).type;
-    if (UNWRAP_EXPRESSION_TYPES.has(type)) {
-      current = (
-        current as unknown as {
-          expression?: AstNode;
-          argument?: AstNode;
-        }
-      )[type === 'AwaitExpression' ? 'argument' : 'expression'] as AstNode;
-      continue;
-    }
-    return current;
-  }
-  return current;
-}
-
-// Static name of an object key: Identifier (`{ name: ... }`) or string
-// Literal (`{ 'name': ... }`); anything else is not statically known.
-function staticKeyName(key: AstNode | undefined): string | null {
-  if (key === undefined) return null;
-  if (key.type === 'Identifier') {
-    return (key as { name: string }).name;
-  }
-  if (key.type === 'Literal') {
-    const value = (key as { value?: unknown }).value;
-    return typeof value === 'string' ? value : null;
-  }
-  return null;
 }
 
 // The literal a *ByRole query pins down lives in the options object's
@@ -484,14 +302,6 @@ function inspectExpectChain(expectNode: AstNode): ExpectChain | null {
     queryKind,
     assertedLiteral: stringLiteral(matcherArgs[0]),
   };
-}
-
-function isAstNode(value: unknown): value is AstNode {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { type?: unknown }).type === 'string'
-  );
 }
 
 const rule: Rule.RuleModule = {
