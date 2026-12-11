@@ -35,8 +35,10 @@ exercises the actual composition.
    stubbing `fillField` imported from `./actions` is the same theater
    as `jest.mock('./actions')` - the export's real behavior never
    runs. Detection unwraps TS casts (`as jest.MockedFunction<...>`),
-   `jest.mocked(x)`, member-expression roots, and single-assignment
-   local aliases (`const m = mod.fn`).
+   `satisfies`, non-null `!`, `await`, `jest.mocked(x)`,
+   member-expression roots, and single-assignment local aliases
+   (`const m = mod.fn`), including dynamic-import bindings
+   (`const m = await import('./mod')`).
 
 ## What is not reported
 
@@ -80,7 +82,8 @@ exercises the actual composition.
 - `maxModuleMocks` - per-file ceiling, default `3`.
 
 The rule ships enabled at `error` for `**/*.spec.*` and `**/*.test.*`
-in `configs.recommended`.
+in `configs.recommended`, exempted `off` for `**/e2e/**` and
+`**/*.e2e.*` by the built-in e2e block.
 
 ## Fails (error)
 

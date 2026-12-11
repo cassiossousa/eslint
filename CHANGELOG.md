@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `no-presence-only-tests` closes tautology loopholes: await/TS-cast/
+  chain wrappers around `expect()` args are unwrapped, the text-query
+  family covers `*ByLabelText`/`*ByAltText`/`*ByTitle` and `*ByRole`'s
+  `name` option, template literals count as literals, and Vitest
+  `expect.soft()` chains are inspected. Tautology pairing is now
+  property-matched - accName queries only tautologize
+  `toHaveAccessibleName`, so `getByRole('x', { name: 'L' })` +
+  `toHaveTextContent('L')` stays legal.
+- `no-internal-module-mocks` unwraps `satisfies`, non-null `!`, and
+  `await` expressions and resolves dynamic-import aliases
+  (`const m = await import('./mod')`).
+- `no-direct-fetch-stub` unwraps `satisfies`, non-null `!`, and `await`
+  wrappers on fetch globals.
+- `configs.recommended` gains an `e2e-spec-exemption` block turning the
+  three spec-file rules `off` for `**/e2e/**` and `**/*.e2e.*` -
+  Playwright specs are not Jest/RTL theater.
+
 ## [0.0.5] - 2026-12-10
 
 ### Added

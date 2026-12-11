@@ -123,5 +123,15 @@ ruleTesterTs.run('no-direct-fetch-stub (ts)', rule, {
       code: `(globalThis as { fetch: unknown }).fetch = jest.fn();`,
       errors: [{ messageId: 'directFetchAssignment' }],
     },
+    {
+      // Non-null assertion on the global does not hide the assignment.
+      code: `(window!).fetch = jest.fn();`,
+      errors: [{ messageId: 'directFetchAssignment' }],
+    },
+    {
+      // satisfies wrapper on the spy target does not hide it either.
+      code: `jest.spyOn((globalThis satisfies object), 'fetch');`,
+      errors: [{ messageId: 'directFetchStub' }],
+    },
   ],
 });

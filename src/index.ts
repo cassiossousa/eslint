@@ -68,8 +68,8 @@ const recommended: Linter.Config[] = [
   },
   {
     // Test-theater rules apply only to spec/test files. They detect Jest/
-    // Vitest shapes syntactically, so consumers whose e2e or helper files
-    // share the *.spec.* glob should scope these rules off there.
+    // Vitest shapes syntactically; the e2e-spec-exemption block below
+    // turns them off for e2e layouts.
     name: '@cassioss/eslint-plugin/spec-file-rules',
     files: ['**/*.spec.*', '**/*.test.*'],
     plugins: { '@cassioss': plugin },
@@ -77,6 +77,20 @@ const recommended: Linter.Config[] = [
       '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
       '@cassioss/no-direct-fetch-stub': 'error',
+    },
+  },
+  {
+    // E2E specs share the *.spec.* glob but are not Jest/RTL theater:
+    // Playwright's page.locator/route/expect APIs make every spec-file
+    // rule here a false-positive machine. Consumers with other e2e
+    // layouts can re-enable rules per-file after this block.
+    name: '@cassioss/eslint-plugin/e2e-spec-exemption',
+    files: ['**/e2e/**', '**/*.e2e.*'],
+    plugins: { '@cassioss': plugin },
+    rules: {
+      '@cassioss/no-presence-only-tests': 'off',
+      '@cassioss/no-internal-module-mocks': 'off',
+      '@cassioss/no-direct-fetch-stub': 'off',
     },
   },
   {
