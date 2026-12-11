@@ -1,8 +1,7 @@
-// Shared AST helpers for the spec-file theater rules
-// (no-presence-only-tests, no-unasserted-actions, no-duplicate-assertions,
-// no-dom-method-spies, no-test-only-exports). Everything here is
-// syntactic - no type information, no scope analysis - so the rules stay
-// parser-agnostic across Jest and Vitest shapes.
+// Shared AST helpers for the spec-file rules
+// (no-unasserted-actions). Everything here is syntactic - no type
+// information, no scope analysis - so the rules stay parser-agnostic
+// across Jest and Vitest shapes.
 
 import type { Rule } from 'eslint';
 
@@ -29,7 +28,7 @@ export function callParts(node: AstNode): CallParts {
   return node as unknown as CallParts;
 }
 
-export function nodeArguments(node: AstNode): AstNode[] {
+function nodeArguments(node: AstNode): AstNode[] {
   const args = callParts(node).arguments;
   return Array.isArray(args) ? (args as AstNode[]) : [];
 }
@@ -139,78 +138,7 @@ export function testName(node: AstNode): string | null {
     : null;
 }
 
-// String literal or no-substitution template (`'X'`, `"X"`, `` `X` ``).
-export function stringLiteral(node: AstNode | undefined): string | null {
-  if (node === undefined) return null;
-  if (node.type === 'Literal') {
-    const value = (node as { value?: unknown }).value;
-    return typeof value === 'string' ? value : null;
-  }
-  if (node.type === 'TemplateLiteral') {
-    const template = node as {
-      expressions?: unknown[];
-      quasis?: { value?: { cooked?: unknown } }[];
-    };
-    if (
-      Array.isArray(template.expressions) &&
-      template.expressions.length > 0
-    ) {
-      return null;
-    }
-    const quasis = template.quasis;
-    if (!Array.isArray(quasis) || quasis.length !== 1) return null;
-    const cooked = quasis[0]?.value?.cooked;
-    return typeof cooked === 'string' ? cooked : null;
-  }
-  return null;
-}
-
-// Static name of an object key: Identifier (`{ name: ... }`) or string
-// Literal (`{ 'name': ... }`); anything else is not statically known.
-export function staticKeyName(key: AstNode | undefined): string | null {
-  if (key === undefined) return null;
-  if (key.type === 'Identifier') {
-    return (key as { name: string }).name;
-  }
-  if (key.type === 'Literal') {
-    const value = (key as { value?: unknown }).value;
-    return typeof value === 'string' ? value : null;
-  }
-  return null;
-}
-
-// Expression wrappers that hide an inner node without changing what it
-// resolves to - await carries `.argument`, the rest `.expression`.
-const UNWRAP_EXPRESSION_TYPES = new Set([
-  'AwaitExpression',
-  'TSAsExpression',
-  'TSTypeAssertion',
-  'TSSatisfiesExpression',
-  'TSNonNullExpression',
-  'ChainExpression',
-]);
-
-export function unwrapExpression(
-  node: AstNode | undefined,
-): AstNode | undefined {
-  let current = node;
-  for (let depth = 0; depth < 4 && current !== undefined; depth += 1) {
-    const type = (current as { type: string }).type;
-    if (UNWRAP_EXPRESSION_TYPES.has(type)) {
-      current = (
-        current as unknown as {
-          expression?: AstNode;
-          argument?: AstNode;
-        }
-      )[type === 'AwaitExpression' ? 'argument' : 'expression'] as AstNode;
-      continue;
-    }
-    return current;
-  }
-  return current;
-}
-
-export function isAstNode(value: unknown): value is AstNode {
+function isAstNode(value: unknown): value is AstNode {
   return (
     typeof value === 'object' &&
     value !== null &&

@@ -16,15 +16,11 @@ import packageJson from '../package.json';
 import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
 import noDirectFetchStub from './rules/no-direct-fetch-stub';
-import noDomMethodSpies from './rules/no-dom-method-spies';
-import noDuplicateAssertions from './rules/no-duplicate-assertions';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noInternalModuleMocks from './rules/no-internal-module-mocks';
 import noLintSuppressions from './rules/no-lint-suppressions';
 import noNumberSuffix from './rules/no-number-suffix';
-import noPresenceOnlyTests from './rules/no-presence-only-tests';
-import noTestOnlyExports from './rules/no-test-only-exports';
 import noUnassertedActions from './rules/no-unasserted-actions';
 import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
 import unicodeGuard from './rules/unicode-guard';
@@ -44,13 +40,9 @@ const plugin: ESLint.Plugin = {
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
-    'no-presence-only-tests': noPresenceOnlyTests,
     'no-internal-module-mocks': noInternalModuleMocks,
     'no-direct-fetch-stub': noDirectFetchStub,
     'no-unasserted-actions': noUnassertedActions,
-    'no-duplicate-assertions': noDuplicateAssertions,
-    'no-dom-method-spies': noDomMethodSpies,
-    'no-test-only-exports': noTestOnlyExports,
     'unicode-guard': unicodeGuard,
   },
 };
@@ -72,23 +64,18 @@ const recommended: Linter.Config[] = [
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'error',
       '@cassioss/unicode-guard': 'error',
-      '@cassioss/no-test-only-exports': 'error',
     },
   },
   {
-    // Test-theater rules apply only to spec/test files. They detect Jest/
-    // Vitest shapes syntactically; the e2e-spec-exemption block below
-    // turns them off for e2e layouts.
+    // Spec-file rules detect Jest/Vitest shapes syntactically; the
+    // e2e-spec-exemption block below turns them off for e2e layouts.
     name: '@cassioss/eslint-plugin/spec-file-rules',
     files: ['**/*.spec.*', '**/*.test.*'],
     plugins: { '@cassioss': plugin },
     rules: {
-      '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
       '@cassioss/no-direct-fetch-stub': 'error',
       '@cassioss/no-unasserted-actions': 'error',
-      '@cassioss/no-duplicate-assertions': 'error',
-      '@cassioss/no-dom-method-spies': 'error',
     },
   },
   {
@@ -100,12 +87,9 @@ const recommended: Linter.Config[] = [
     files: ['**/e2e/**', '**/*.e2e.*'],
     plugins: { '@cassioss': plugin },
     rules: {
-      '@cassioss/no-presence-only-tests': 'off',
       '@cassioss/no-internal-module-mocks': 'off',
       '@cassioss/no-direct-fetch-stub': 'off',
       '@cassioss/no-unasserted-actions': 'off',
-      '@cassioss/no-duplicate-assertions': 'off',
-      '@cassioss/no-dom-method-spies': 'off',
     },
   },
   {

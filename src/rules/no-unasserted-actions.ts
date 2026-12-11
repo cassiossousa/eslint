@@ -2,10 +2,9 @@
 // assertion after them. fireEvent.click(...), user.click(...),
 // userEvent.type(...), el.dispatchEvent(...), and friends mutate state -
 // a test that interacts and never asserts what changed exercised code
-// for coverage without verifying behavior. This is the trailing-action
-// twin of no-presence-only-tests: presence rules require a strong
-// matcher somewhere in the block; this rule requires the assertion to
-// come AFTER the interaction it should observe.
+// for coverage without verifying behavior. The assertion must come
+// AFTER the interaction it should observe - a click followed only by
+// pre-existing-state checks proves nothing about the click.
 //
 // Detection is positional: within one it()/test() block, every
 // interaction call must be followed (in source order) by at least one
