@@ -25,6 +25,11 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
   both `no-boolean-dispatch` (bans the shape) and `max-leaf-conditions`
   (counts dispatch arity as leaves); keep the two rules consistent through
   it rather than duplicating detection.
+- `src/spec-ast.ts` - shared syntactic AST helpers for the spec-file
+  theater rules (`it`/`test` block detection, `expect` chain walking,
+  string-literal and TS-wrapper unwrapping); parser-agnostic, no type
+  information. New spec rules import from here instead of re-implementing
+  the walkers.
 - `src/stub-parser.ts` - empty-`Program` parser for files ESLint cannot
   parse. The `recommended` config attaches it to every non-JS linted file so
   parser-agnostic rules (filename checks) cover the whole tree; content rules

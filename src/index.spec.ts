@@ -32,6 +32,10 @@ describe('@cassioss/eslint-plugin', () => {
         'no-presence-only-tests',
         'no-internal-module-mocks',
         'no-direct-fetch-stub',
+        'no-unasserted-actions',
+        'no-duplicate-assertions',
+        'no-dom-method-spies',
+        'no-test-only-exports',
         'unicode-guard',
       ]),
     );
@@ -53,6 +57,7 @@ describe('@cassioss/eslint-plugin', () => {
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'error',
       '@cassioss/unicode-guard': 'error',
+      '@cassioss/no-test-only-exports': 'error',
     });
     for (const ruleId of Object.keys(plugin.rules ?? {})) {
       expect(enabledRules).toContain(`@cassioss/${ruleId}`);
@@ -69,6 +74,9 @@ describe('@cassioss/eslint-plugin', () => {
       '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
       '@cassioss/no-direct-fetch-stub': 'error',
+      '@cassioss/no-unasserted-actions': 'error',
+      '@cassioss/no-duplicate-assertions': 'error',
+      '@cassioss/no-dom-method-spies': 'error',
     });
   });
 
@@ -91,6 +99,9 @@ describe('@cassioss/eslint-plugin', () => {
       '@cassioss/no-presence-only-tests': 'off',
       '@cassioss/no-internal-module-mocks': 'off',
       '@cassioss/no-direct-fetch-stub': 'off',
+      '@cassioss/no-unasserted-actions': 'off',
+      '@cassioss/no-duplicate-assertions': 'off',
+      '@cassioss/no-dom-method-spies': 'off',
     });
   });
 
