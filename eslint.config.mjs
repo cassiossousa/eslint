@@ -41,6 +41,17 @@ export default tseslint.config(
     },
   },
   {
+    // Vendored dev-standards example - the upstream-owned filename cannot
+    // be renamed downstream without tripping the drift gate.
+    files: ['.devin/hooks.v1.example.json'],
+    rules: {
+      '@cassioss/no-filename-number-suffix': [
+        'error',
+        { allow: ['.devin/hooks.v1.example.json'] },
+      ],
+    },
+  },
+  {
     // TypeScript resolution (tsc/tsup) owns relative-import checking; the n
     // plugin cannot resolve extensionless TS specifiers.
     files: ['**/*.ts'],
