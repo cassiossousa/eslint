@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  verify-all:
     uses: cassiossousa/dev-standards/.github/workflows/node-verify.yml@fb97c62c45018e4b39bff56a36efa77b09f17bf4 # v1.1.0
     with:
       verify-command: npm run verify
