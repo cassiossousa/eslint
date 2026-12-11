@@ -90,13 +90,13 @@ export function readEnvFile(file: string): ReadEnvFileResult {
   }
 
   const hit = cache.get(file);
-  if (
-    hit &&
-    hit.ino === stat.ino &&
+  const timestampsMatch =
+    hit !== undefined &&
     hit.mtimeMs === stat.mtimeMs &&
-    hit.ctimeMs === stat.ctimeMs &&
-    hit.size === stat.size
-  ) {
+    hit.ctimeMs === stat.ctimeMs;
+  const metadataMatch =
+    hit !== undefined && hit.ino === stat.ino && hit.size === stat.size;
+  if (hit && timestampsMatch && metadataMatch) {
     return { ok: true, names: hit.names };
   }
   let bytes: Buffer;

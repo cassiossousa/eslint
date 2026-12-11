@@ -122,8 +122,9 @@ const rule: Rule.RuleModule = {
           }
         }
 
+        const aggregatesBooleans = method === 'some' || method === 'every';
         if (
-          (method === 'some' || method === 'every') &&
+          aggregatesBooleans &&
           firstArg &&
           isBooleanIdentityCallback(firstArg) &&
           isMapChainReceiver(node)

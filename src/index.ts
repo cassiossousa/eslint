@@ -17,9 +17,11 @@ import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
+import noInternalModuleMocks from './rules/no-internal-module-mocks';
 import noLintSuppressions from './rules/no-lint-suppressions';
 import noNumberSuffix from './rules/no-number-suffix';
 import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
+import noWeakAssertions from './rules/no-weak-assertions';
 import unicodeGuard from './rules/unicode-guard';
 import { stubParser } from './stub-parser';
 
@@ -37,6 +39,8 @@ const plugin: ESLint.Plugin = {
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
+    'no-weak-assertions': noWeakAssertions,
+    'no-internal-module-mocks': noInternalModuleMocks,
     'unicode-guard': unicodeGuard,
   },
 };
@@ -61,6 +65,18 @@ const recommended: Linter.Config[] = [
     },
   },
   {
+    // Test-theater rules apply only to spec/test files. They detect Jest/
+    // Vitest shapes syntactically, so consumers whose e2e or helper files
+    // share the *.spec.* glob should scope these rules off there.
+    name: '@cassioss/eslint-plugin/spec-file-rules',
+    files: ['**/*.spec.*', '**/*.test.*'],
+    plugins: { '@cassioss': plugin },
+    rules: {
+      '@cassioss/no-weak-assertions': 'error',
+      '@cassioss/no-internal-module-mocks': 'error',
+    },
+  },
+  {
     // Filename rules are parser-agnostic: `**` gives the check every
     // linted file, JS or not (`**/*` does not match nested paths in flat
     // config). Consumers add rule options (e.g. `allow`) in a later
@@ -79,7 +95,16 @@ const recommended: Linter.Config[] = [
     files: ['**'],
     ignores: ['**/*.{cjs,js,jsx,mjs,cts,mts,ts,tsx}'],
     languageOptions: { parser: stubParser },
-    rules: { 'max-lines': 'off' },
+    rules: {
+      'max-lines': 'off',
+      // Text-scanning core rules are meaningless on non-JS files - docs
+      // legitimately contain irregular whitespace (e.g. a rule doc that
+      // tabulates U+2000-U+200A itself).
+      'no-irregular-whitespace': 'off',
+      'no-trailing-spaces': 'off',
+      'eol-last': 'off',
+      'unicode-bom': 'off',
+    },
   },
 ];
 

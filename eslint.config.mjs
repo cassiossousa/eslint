@@ -1,8 +1,9 @@
-import js from "@eslint/js";
-import eslintPlugin from "eslint-plugin-eslint-plugin";
-import n from "eslint-plugin-n";
-import globals from "globals";
-import tseslint from "typescript-eslint";
+import cassiossPlugin from '@cassioss/eslint-plugin';
+import js from '@eslint/js';
+import eslintPlugin from 'eslint-plugin-eslint-plugin';
+import n from 'eslint-plugin-n';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
@@ -11,30 +12,44 @@ export default tseslint.config(
     // eslint config is not the right lint for gate scripts. The submodule
     // itself must never be linted.
     ignores: [
-      "dist/**",
-      "coverage/**",
-      "node_modules/**",
-      ".standards/**",
-      "scripts/**",
-      "orchestrators/**",
-      "lint-staged.config.mjs",
-      "commitlint.config.mjs",
+      'dist/**',
+      'coverage/**',
+      'node_modules/**',
+      '.standards/**',
+      'scripts/**',
+      'orchestrators/**',
+      'lint-staged.config.mjs',
+      'commitlint.config.mjs',
+      // Husky internals are gitignored generated files, not source.
+      '**/.husky/_/**',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   eslintPlugin.configs.recommended,
-  n.configs["flat/recommended"],
+  n.configs['flat/recommended'],
+  // Dogfood: this repo lints itself with its own published rules. The
+  // import resolves through package self-reference to dist/, so `lint`
+  // builds first - see package.json.
+  ...cassiossPlugin.configs.recommended,
   {
-    // TypeScript resolution (tsc/tsup) owns relative-import checking; the n
-    // plugin cannot resolve extensionless TS specifiers.
-    files: ["**/*.ts"],
+    // Node's Buffer API name - cannot be renamed, so the numeric-suffix
+    // rule exempts it by exact name.
+    files: ['**/*.{cjs,js,jsx,mjs,cts,mts,ts,tsx}'],
     rules: {
-      "n/no-missing-import": "off",
+      '@cassioss/no-number-suffix': ['error', { allow: ['swap16'] }],
     },
   },
   {
-    files: ["**/*.{ts,tsx,mts,cts,js,mjs,cjs}"],
+    // TypeScript resolution (tsc/tsup) owns relative-import checking; the n
+    // plugin cannot resolve extensionless TS specifiers.
+    files: ['**/*.ts'],
+    rules: {
+      'n/no-missing-import': 'off',
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx,mts,cts,js,mjs,cjs}'],
     languageOptions: {
       globals: globals.node,
     },

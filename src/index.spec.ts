@@ -29,6 +29,8 @@ describe('@cassioss/eslint-plugin', () => {
         'no-number-suffix',
         'no-undeclared-env-var',
         'no-dynamic-env-var',
+        'no-weak-assertions',
+        'no-internal-module-mocks',
         'unicode-guard',
       ]),
     );
@@ -54,6 +56,18 @@ describe('@cassioss/eslint-plugin', () => {
     for (const ruleId of Object.keys(plugin.rules ?? {})) {
       expect(enabledRules).toContain(`@cassioss/${ruleId}`);
     }
+  });
+
+  it('scopes test-theater rules to spec/test files', () => {
+    const block = recommendedConfigs().find(
+      (c) => c.name === '@cassioss/eslint-plugin/spec-file-rules',
+    );
+    expect(block?.files).toEqual(['**/*.spec.*', '**/*.test.*']);
+    expect(block?.plugins?.['@cassioss']).toBeDefined();
+    expect(block?.rules).toEqual({
+      '@cassioss/no-weak-assertions': 'error',
+      '@cassioss/no-internal-module-mocks': 'error',
+    });
   });
 
   it('scopes no-filename-number-suffix to every linted file, options left to consumers', () => {
