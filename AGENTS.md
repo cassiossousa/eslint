@@ -72,7 +72,7 @@ source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
   entries support a trailing `*` prefix match for platform-injected vars.
   Shares `src/env-file.ts` (parse + stat-keyed cache) and
   `src/env-access.ts` (AST read detection) with `no-dynamic-env-var`.
-- `no-dynamic-env-var` - warns on env reads through computed keys
+- `no-dynamic-env-var` - errors on env reads through computed keys
   (`process.env[name]`, ``process.env[`P_${x}`]``, `Deno.env.get(key)`),
   which no tool can check against `.env.example`. Warn severity in
   `recommended`: a deliberate dynamic lookup is a legitimate escape

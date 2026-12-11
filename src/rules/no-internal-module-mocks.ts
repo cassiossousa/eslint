@@ -12,17 +12,26 @@
 //      and not covered by `allow`.
 //   2. More than `maxModuleMocks` module-mock calls in one file - a spec
 //      that mocks half the world is testing the mock graph, not the code.
+//   3. jest.spyOn/jest.replaceProperty and .mock* stub-method calls
+//      (.mockReturnValue*, .mockResolvedValue*, .mockRejectedValue*,
+//      .mockImplementation* and their Once variants) whose target
+//      resolves through ESLint scope to an import from an internal
+//      specifier - spying or stubbing an internal export is the same
+//      theater as mocking the module. Local jest.fn() doubles, boundary
+//      globals (window, globalThis, browser), and imports from allowed
+//      or external packages pass.
 //
-// jest.spyOn and jest.fn are not module mocks and never count. Non-literal
-// specifiers (variables, templates with expressions) cannot be resolved
-// statically and are ignored.
+// Non-literal module specifiers (variables, templates with expressions)
+// cannot be resolved statically and are ignored.
 //
 // Options: `mockNamespaces` (default ['jest'] - add 'vi' for Vitest),
 // `bannedModules` (regex sources replacing the default list),
 // `allow` (specifier prefixes exempt from every check), `maxModuleMocks`
 // (default 3).
 
-import type { Rule } from 'eslint';
+import type { Rule, Scope } from 'eslint';
+
+import { resolveSingleDefInit } from '../condition-dispatch';
 
 type AstNode = Rule.Node;
 
@@ -30,6 +39,18 @@ const DEFAULT_MOCK_NAMESPACES = ['jest'];
 const DEFAULT_BANNED_MODULES = ['^@career-hub/', '^@/'];
 const DEFAULT_MAX_MODULE_MOCKS = 3;
 const MODULE_MOCK_METHODS = new Set(['mock', 'doMock', 'unstable_mockModule']);
+const DOUBLE_METHODS = new Set(['spyOn', 'replaceProperty']);
+const STUB_METHODS = new Set([
+  'mockReturnValue',
+  'mockReturnValueOnce',
+  'mockResolvedValue',
+  'mockResolvedValueOnce',
+  'mockRejectedValue',
+  'mockRejectedValueOnce',
+  'mockImplementation',
+  'mockImplementationOnce',
+]);
+const MAX_ALIAS_DEPTH = 4;
 
 interface Options {
   mockNamespaces?: string[];
@@ -106,6 +127,10 @@ const rule: Rule.RuleModule = {
         'jest module mock of internal specifier "{{module}}" - render the real module and mock at a real boundary (MSW, fetch, browser API) instead.',
       tooManyModuleMocks:
         '{{count}} module mocks in one spec file (max {{max}}) - the test is verifying its own mock graph; reduce the mock surface or split the spec.',
+      internalDouble:
+        'jest.{{method}} on "{{module}}" fakes an internal module export - exercise the real module and mock at a real boundary (MSW, fetch, browser API) instead.',
+      internalStubbing:
+        '"{{method}}" on "{{module}}" fakes an internal module export - test the real behavior or stub the boundary (fetch, browser API) instead.',
     },
   },
   create(context) {
@@ -132,47 +157,225 @@ const rule: Rule.RuleModule = {
     }
 
     function isModuleMockCall(node: AstNode): boolean {
-      if (node.type !== 'CallExpression') return false;
-      const callee = (node as unknown as { callee?: AstNode }).callee;
-      if (callee === undefined || callee.type !== 'MemberExpression') {
-        return false;
+      const parts = memberCallParts(node);
+      if (parts === null || parts.object.type !== 'Identifier') return false;
+      return (
+        namespaces.has((parts.object as { name: string }).name) &&
+        MODULE_MOCK_METHODS.has(parts.property)
+      );
+    }
+
+    function isInternalSpecifier(specifier: string): boolean {
+      return (
+        (isRelativeSpecifier(specifier) ||
+          banned.some((pattern) => pattern.test(specifier))) &&
+        !allow.some((prefix) => specifier.startsWith(prefix))
+      );
+    }
+
+    interface MemberCallParts {
+      object: AstNode;
+      property: string;
+      args: AstNode[];
+    }
+
+    // Parts of `recv.prop(...)` when the callee is a non-computed
+    // member expression; null for anything else.
+    function memberCallParts(node: AstNode): MemberCallParts | null {
+      if (node.type !== 'CallExpression') return null;
+      const call = node as unknown as {
+        callee?: AstNode;
+        arguments?: AstNode[];
+      };
+      const callee = call.callee;
+      if (
+        callee === undefined ||
+        callee.type !== 'MemberExpression' ||
+        (callee as { computed?: boolean }).computed === true
+      ) {
+        return null;
       }
       const object = (callee as unknown as { object?: AstNode }).object;
       const property = (callee as unknown as { property?: AstNode }).property;
-      if (
-        object === undefined ||
-        object.type !== 'Identifier' ||
-        !namespaces.has((object as { name: string }).name)
-      ) {
-        return false;
+      if (object === undefined || property?.type !== 'Identifier') {
+        return null;
       }
-      if ((callee as { computed?: boolean }).computed === true) return false;
-      return (
-        property !== undefined &&
-        property.type === 'Identifier' &&
-        MODULE_MOCK_METHODS.has((property as { name: string }).name)
-      );
+      const args = call.arguments;
+      if (!Array.isArray(args)) return null;
+      return {
+        object,
+        property: (property as { name: string }).name,
+        args: args as AstNode[],
+      };
+    }
+
+    // `jest.mocked(x)` / `vi.mocked(x)` single-argument call -> x.
+    function mockedCallArgument(parts: MemberCallParts | null): AstNode | null {
+      if (parts === null || parts.property !== 'mocked') return null;
+      if (parts.object.type !== 'Identifier') return null;
+      if (!namespaces.has((parts.object as { name: string }).name)) {
+        return null;
+      }
+      if (parts.args.length !== 1) return null;
+      return parts.args[0] ?? null;
+    }
+
+    // Unwrap TS casts, ChainExpression, member-expression roots, and
+    // jest.mocked(x) down to the underlying identifier, depth-bounded.
+    function unwrapToIdentifier(node: AstNode): AstNode | null {
+      let current = node;
+      for (let depth = 0; depth < MAX_ALIAS_DEPTH; depth += 1) {
+        // Node.type is a closed ESTree union; TS-only wrappers are
+        // compared through a widened string so the switch stays total.
+        switch ((current as { type: string }).type) {
+          case 'TSAsExpression':
+          case 'TSTypeAssertion':
+          case 'ChainExpression':
+            current = (current as unknown as { expression: AstNode })
+              .expression;
+            break;
+          case 'MemberExpression':
+            current = (current as unknown as { object: AstNode }).object;
+            break;
+          case 'CallExpression': {
+            const parts = memberCallParts(current);
+            const mockedArg = mockedCallArgument(parts);
+            if (mockedArg === null) return null;
+            current = mockedArg;
+            break;
+          }
+          default:
+            return current.type === 'Identifier' ? current : null;
+        }
+      }
+      return current.type === 'Identifier' ? current : null;
+    }
+
+    // Resolve an identifier to its import specifier through the scope
+    // chain, following single-assignment variable aliases (const m = x).
+    function importSourceOf(
+      ident: AstNode,
+      scope: Scope.Scope,
+      depth: number,
+    ): string | null {
+      if (depth > MAX_ALIAS_DEPTH || ident.type !== 'Identifier') return null;
+      const name = (ident as { name: string }).name;
+      let currentScope: Scope.Scope | null = scope;
+      while (currentScope !== null) {
+        const variable = currentScope.variables.find((v) => v.name === name);
+        if (variable !== undefined) {
+          const def = variable.defs[0] as
+            | {
+                type?: string;
+                parent?: { importKind?: string; source?: { value?: unknown } };
+                node?: AstNode;
+              }
+            | undefined;
+          if (def === undefined) return null;
+          if (def.type === 'ImportBinding') {
+            const decl = def.parent;
+            if (decl === undefined || decl.importKind === 'type') return null;
+            const source = decl.source?.value;
+            return typeof source === 'string' ? source : null;
+          }
+          if (def.type === 'Variable') {
+            const init = resolveSingleDefInit(ident, currentScope);
+            if (init === null || init === undefined) return null;
+            const inner = unwrapToIdentifier(init);
+            if (inner === null || inner === ident) return null;
+            return importSourceOf(inner, currentScope, depth + 1);
+          }
+          return null;
+        }
+        currentScope = currentScope.upper;
+      }
+      return null;
+    }
+
+    // Source specifier when `expr` bottoms out at an internal import.
+    function internalSourceOf(
+      expr: AstNode,
+      scope: Scope.Scope,
+    ): string | null {
+      const ident = unwrapToIdentifier(expr);
+      if (ident === null) return null;
+      const source = importSourceOf(ident, scope, 0);
+      return source !== null && isInternalSpecifier(source) ? source : null;
+    }
+
+    function namespaceCallMethod(
+      node: AstNode,
+      methods: Set<string>,
+    ): string | null {
+      const parts = memberCallParts(node);
+      if (parts === null) return null;
+      if (parts.object.type !== 'Identifier') return null;
+      if (!namespaces.has((parts.object as { name: string }).name)) {
+        return null;
+      }
+      return methods.has(parts.property) ? parts.property : null;
+    }
+
+    function stubMethodOf(node: AstNode): {
+      object: AstNode;
+      method: string;
+    } | null {
+      const parts = memberCallParts(node);
+      if (parts === null || !STUB_METHODS.has(parts.property)) return null;
+      return { object: parts.object, method: parts.property };
     }
 
     return {
       CallExpression(node) {
-        if (!isModuleMockCall(node)) return;
-        moduleMockCount += 1;
-        lastMockNode = node;
+        if (isModuleMockCall(node)) {
+          moduleMockCount += 1;
+          lastMockNode = node;
 
-        const specifier = specifierOf(node);
-        if (specifier === null) return;
-        if (allow.some((prefix) => specifier.startsWith(prefix))) return;
+          const specifier = specifierOf(node);
+          if (specifier === null) return;
+          if (allow.some((prefix) => specifier.startsWith(prefix))) return;
 
-        const internal =
-          isRelativeSpecifier(specifier) ||
-          banned.some((pattern) => pattern.test(specifier));
-        if (internal) {
-          context.report({
-            node,
-            messageId: 'internalModuleMock',
-            data: { module: specifier },
-          });
+          if (isInternalSpecifier(specifier)) {
+            context.report({
+              node,
+              messageId: 'internalModuleMock',
+              data: { module: specifier },
+            });
+          }
+          return;
+        }
+
+        const scope = context.sourceCode.getScope(node);
+
+        // jest.spyOn(internal, 'm') / jest.replaceProperty(internal, ...)
+        const doubleMethod = namespaceCallMethod(node, DOUBLE_METHODS);
+        if (doubleMethod !== null) {
+          const parts = memberCallParts(node);
+          const target =
+            parts !== null && parts.args.length > 0 ? parts.args[0] : undefined;
+          if (target !== undefined) {
+            const source = internalSourceOf(target, scope);
+            if (source !== null) {
+              context.report({
+                node,
+                messageId: 'internalDouble',
+                data: { method: doubleMethod, module: source },
+              });
+            }
+          }
+        }
+
+        // internalExport.mockResolvedValueOnce(...) and friends
+        const stubCall = stubMethodOf(node);
+        if (stubCall !== null) {
+          const source = internalSourceOf(stubCall.object, scope);
+          if (source !== null) {
+            context.report({
+              node: stubCall.object,
+              messageId: 'internalStubbing',
+              data: { method: stubCall.method, module: source },
+            });
+          }
         }
       },
       'Program:exit'() {

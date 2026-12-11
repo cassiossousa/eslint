@@ -1,7 +1,8 @@
 # no-internal-module-mocks
 
 Forbid `jest.mock`/`jest.doMock`/`jest.unstable_mockModule` on internal
-modules, and cap module mocks per spec file.
+modules, cap module mocks per spec file, and ban spy/stub calls that
+fake internal module exports.
 
 Mocking a sibling module or hook replaces the real code with a fake -
 the test then verifies its own mocks instead of behavior. The classic
@@ -27,10 +28,24 @@ exercises the actual composition.
    module-mock calls in a single file, reported on the last mock call.
    A spec that mocks half the world is testing the mock graph.
 
+3. **Internal doubles** - `jest.spyOn`/`jest.replaceProperty` and
+   `.mock*` stub-method calls whose target resolves through ESLint
+   scope to an import from an internal specifier (same relative /
+   `bannedModules` / `allow` rules as module mocks). Spying or
+   stubbing `fillField` imported from `./actions` is the same theater
+   as `jest.mock('./actions')` - the export's real behavior never
+   runs. Detection unwraps TS casts (`as jest.MockedFunction<...>`),
+   `jest.mocked(x)`, member-expression roots, and single-assignment
+   local aliases (`const m = mod.fn`).
+
 ## What is not reported
 
-- `jest.spyOn` and `jest.fn` - object spies and callback spies are
-  legitimate tools, not module replacement.
+- `jest.spyOn`/`jest.replaceProperty` and `.mock*` stub methods whose
+  target does **not** resolve to an internal import: boundary globals
+  (`window`, `globalThis`, `document`), external packages
+  (`wxt/browser`, `node:fs`), unresolved identifiers, function
+  parameters (injected doubles), and local `jest.fn()` results.
+- `jest.fn` and other callback spies.
 - `jest.requireActual`, `jest.requireMock`, `jest.unmock`,
   `jest.isolateModules` - different APIs.
 - Non-literal specifiers (variables, template literals with
@@ -77,6 +92,14 @@ jest.mock('@/services/api'); // path alias
 jest.doMock('./store');
 jest.unstable_mockModule('./esm-store', () => ({}));
 
+// Internal doubles - same theater, different API
+import * as actions from './actions';
+jest.spyOn(actions, 'fillField');
+import { fillField } from './actions';
+fillField.mockResolvedValueOnce('failed');
+const m = actions.fillField as jest.MockedFunction<typeof actions.fillField>;
+m.mockImplementation(() => 'x');
+
 // 4 module mocks in one file exceeds the default ceiling of 3
 jest.mock('wxt/browser');
 jest.mock('wxt/browser');
@@ -88,8 +111,10 @@ jest.mock('wxt/browser');
 
 ```ts
 jest.mock('wxt/browser'); // node_modules boundary
-jest.spyOn(api, 'fetch'); // object spy, not a module mock
-jest.fn(); // callback spy
+jest.spyOn(window, 'close'); // global, not an internal import
+jest.spyOn(browser.storage.local, 'get'); // wxt/browser is external
+const d = jest.fn();
+d.mockReturnValue(1); // local double
 jest.mock(moduleName); // non-literal - unresolvable
 jest.requireActual('./real-module');
 ```
@@ -101,6 +126,14 @@ jest.requireActual('./real-module');
   count.
 - `jest.mock` calls inside `jest.isolateModules` or factory callbacks
   are still `CallExpression`s and are inspected normally.
+- Internal-double detection is scope-based: it resolves the receiver
+  to an `ImportBinding` through the scope chain (following
+  single-assignment aliases up to 4 hops). Reassigned or multiply
+  declared bindings, computed member roots it cannot unwrap, and
+  stubs hidden behind function calls (`getMock().mockReturnValue()`)
+  are not resolved and pass.
+- Type-only imports (`import type`) are exempt - they have no runtime
+  binding to fake.
 - Migrating a flagged spec usually means one of: stub the network
   boundary the module talks to (MSW/`fetch`), use the committed
   fallback/fixture the module already supports, or render the real

@@ -15,13 +15,14 @@ import type { ESLint, Linter } from 'eslint';
 import packageJson from '../package.json';
 import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
+import noDirectFetchStub from './rules/no-direct-fetch-stub';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noInternalModuleMocks from './rules/no-internal-module-mocks';
 import noLintSuppressions from './rules/no-lint-suppressions';
 import noNumberSuffix from './rules/no-number-suffix';
+import noPresenceOnlyTests from './rules/no-presence-only-tests';
 import noUndeclaredEnvVar from './rules/no-undeclared-env-var';
-import noWeakAssertions from './rules/no-weak-assertions';
 import unicodeGuard from './rules/unicode-guard';
 import { stubParser } from './stub-parser';
 
@@ -39,8 +40,9 @@ const plugin: ESLint.Plugin = {
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
-    'no-weak-assertions': noWeakAssertions,
+    'no-presence-only-tests': noPresenceOnlyTests,
     'no-internal-module-mocks': noInternalModuleMocks,
+    'no-direct-fetch-stub': noDirectFetchStub,
     'unicode-guard': unicodeGuard,
   },
 };
@@ -60,7 +62,7 @@ const recommended: Linter.Config[] = [
       '@cassioss/no-lint-suppressions': 'error',
       '@cassioss/no-number-suffix': 'error',
       '@cassioss/no-undeclared-env-var': 'error',
-      '@cassioss/no-dynamic-env-var': 'warn',
+      '@cassioss/no-dynamic-env-var': 'error',
       '@cassioss/unicode-guard': 'error',
     },
   },
@@ -72,8 +74,9 @@ const recommended: Linter.Config[] = [
     files: ['**/*.spec.*', '**/*.test.*'],
     plugins: { '@cassioss': plugin },
     rules: {
-      '@cassioss/no-weak-assertions': 'error',
+      '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
+      '@cassioss/no-direct-fetch-stub': 'error',
     },
   },
   {

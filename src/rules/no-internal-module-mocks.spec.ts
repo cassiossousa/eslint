@@ -1,8 +1,17 @@
 import { RuleTester } from 'eslint';
+import tseslint from 'typescript-eslint';
 import rule from './no-internal-module-mocks';
 
 const ruleTester = new RuleTester({
   languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+});
+
+const ruleTesterTs = new RuleTester({
+  languageOptions: {
+    parser: tseslint.parser,
+    ecmaVersion: 'latest',
+    sourceType: 'module',
+  },
 });
 
 ruleTester.run('no-internal-module-mocks', rule, {
@@ -34,6 +43,20 @@ ruleTester.run('no-internal-module-mocks', rule, {
     {
       code: `vi.mock('wxt/browser');`,
       options: [{ mockNamespaces: ['vi'] }],
+    },
+    // spyOn/stub methods on boundary and external imports pass.
+    `import { browser } from 'wxt/browser';\njest.spyOn(browser.storage.local, 'get');`,
+    `import * as wxtBrowser from 'wxt/browser';\njest.spyOn(wxtBrowser, 'browser');`,
+    `import { readFile } from 'node:fs';\njest.mocked(readFile).mockResolvedValue('x');`,
+    // spyOn on unresolved globals and local doubles is not an internal mock.
+    `jest.spyOn(window, 'close');`,
+    `const d = jest.fn();\nd.mockReturnValue(1);\nd.mockResolvedValueOnce(2);`,
+    `function f(m) { m.mockImplementation(() => 1); }`,
+    `getMock().mockReturnValue(1);`,
+    // Allowed internal specifier exempts spy/stub too.
+    {
+      code: `import { x } from './polyfill';\njest.spyOn(x, 'y');`,
+      options: [{ allow: ['./polyfill'] }],
     },
   ],
   invalid: [
@@ -133,6 +156,125 @@ ruleTester.run('no-internal-module-mocks', rule, {
       options: [{ mockNamespaces: ['vi'] }],
       errors: [
         { messageId: 'internalModuleMock', data: { module: './store' } },
+      ],
+    },
+    // spyOn on an internal module namespace.
+    {
+      code: `import * as actions from './actions';\njest.spyOn(actions, 'fillField');`,
+      errors: [
+        {
+          messageId: 'internalDouble',
+          data: { method: 'spyOn', module: './actions' },
+        },
+      ],
+    },
+    // spyOn on a member of an internal namespace import.
+    {
+      code: `import * as api from '../api/client';\njest.spyOn(api.client, 'get');`,
+      errors: [
+        {
+          messageId: 'internalDouble',
+          data: { method: 'spyOn', module: '../api/client' },
+        },
+      ],
+    },
+    // Stub methods on internal imports.
+    {
+      code: `import { fillField } from './actions';\nfillField.mockResolvedValue('failed');`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockResolvedValue', module: './actions' },
+        },
+      ],
+    },
+    {
+      // Aliased import specifier still resolves to the internal module.
+      code: `import { fillField as ff } from './actions';\nff.mockResolvedValueOnce('x');`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockResolvedValueOnce', module: './actions' },
+        },
+      ],
+    },
+    {
+      // Local alias of an internal export is traced through the declarator.
+      code: `import * as actions from './actions';\nconst m = actions.fillField;\nm.mockImplementation(() => 'x');`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockImplementation', module: './actions' },
+        },
+      ],
+    },
+    {
+      // jest.mocked() wrapper does not hide the internal import.
+      code: `import { fn } from './mod';\njest.mocked(fn).mockRejectedValue(new Error('x'));`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockRejectedValue', module: './mod' },
+        },
+      ],
+    },
+    {
+      // Workspace-package imports are internal for spy/stub too.
+      code: `import { api } from '@career-hub/ui';\napi.get.mockReturnValue(1);`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockReturnValue', module: '@career-hub/ui' },
+        },
+      ],
+    },
+    {
+      code: `import * as store from './store';\njest.replaceProperty(store, 'value', 1);`,
+      errors: [
+        {
+          messageId: 'internalDouble',
+          data: { method: 'replaceProperty', module: './store' },
+        },
+      ],
+    },
+    {
+      // vi namespace picks up spyOn when configured.
+      code: `import * as a from './a';\nvi.spyOn(a, 'f');`,
+      options: [{ mockNamespaces: ['vi'] }],
+      errors: [
+        {
+          messageId: 'internalDouble',
+          data: { method: 'spyOn', module: './a' },
+        },
+      ],
+    },
+  ],
+});
+
+ruleTesterTs.run('no-internal-module-mocks (ts)', rule, {
+  valid: [
+    // Type-only imports cannot be spied or stubbed at runtime.
+    `import type * as types from './types';\njest.spyOn(types, 'anything');`,
+  ],
+  invalid: [
+    {
+      // TS `as` cast alias - the answers.spec.ts pattern.
+      code: `import * as fieldActions from './actions';\nconst fillFieldMock = fieldActions.fillField as jest.MockedFunction<typeof fieldActions.fillField>;\nfillFieldMock.mockResolvedValueOnce('failed');`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockResolvedValueOnce', module: './actions' },
+        },
+      ],
+    },
+    {
+      // satisfies/as expression on the stub receiver.
+      code: `import { fn } from './mod';\n(fn as jest.Mock).mockReturnValue(1);`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockReturnValue', module: './mod' },
+        },
       ],
     },
   ],

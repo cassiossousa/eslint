@@ -42,8 +42,9 @@ None.
 
 ## Scope and mechanics
 
-- Warn severity in `recommended` - a deliberate dynamic lookup is a
-  legitimate escape hatch, but it should be visible in review output.
+- Error severity in `recommended` - every rule the plugin ships is an
+  error; a deliberate dynamic lookup needs a scoped
+  `eslint-disable-next-line` with justification.
 - Scoped to JS/TS files in the recommended config; needs a real parser.
 - `import.meta.env`, `Bun.env`, `Deno.env.get()`, and destructuring with
   computed keys are covered alongside `process.env`.

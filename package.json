@@ -1,6 +1,6 @@
 {
   "name": "@cassioss/eslint-plugin",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Opinionated ESLint rules for flat config: no lint suppressions, bounded logical chains, boolean-dispatch packing bans, numeric-suffix bans, non-ASCII symbol bans with autofix, env-var declaration checks, and test-theater bans.",
   "keywords": [
     "eslint",
@@ -56,7 +56,6 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --coverage --runInBand",
     "typecheck": "tsc --noEmit",
-    "verify": "node scripts/verify-all.mjs --parallel --keep-going",
     "verify-agent": "node scripts/verify-all.mjs --suite agent",
     "verify-all": "node scripts/verify-all.mjs --parallel --keep-going",
     "verify-pre-commit": "node scripts/verify-pre-commit.mjs",
