@@ -7,15 +7,23 @@
 //
 // Three reports:
 // - missingStrongAssertion: DOM-context block whose every matcher is weak.
-// - tautologicalText: *ByText('X') paired with toHaveTextContent('X') or
-//   .toBe('X') - querying and asserting the same literal proves nothing.
+// - tautologicalText: a query paired with an assertion on the SAME
+//   property it pinned down, repeating the same literal. Text queries
+//   (*ByText) pair with toHaveTextContent/toBe; accessible-name queries
+//   (*ByLabelText/*ByAltText/*ByTitle and *ByRole's `name` option) pair
+//   only with toHaveAccessibleName - a text-content assert after an
+//   accName query asserts a different property and stays legal.
+//   Await/TS-cast/chain wrappers around the expect() argument are
+//   unwrapped first, so `expect(await screen.findByText('X'))` cannot
+//   hide the tautology.
 // - bareCallAssertion: toHaveBeenCalled() with no arguments - assert what
 //   was passed or how many times, not that it ran.
 //
-// Only direct expect().to*() chains inside it()/test() callbacks are
-// inspected. Custom assertion helpers produce no direct chains, so blocks
-// that delegate to them are not flagged. Expects outside test callbacks
-// (helpers, beforeEach, describe bodies) are ignored.
+// Only direct expect().to*() chains (including Vitest expect.soft())
+// inside it()/test() callbacks are inspected. Custom assertion helpers
+// produce no direct chains, so blocks that delegate to them are not
+// flagged. Expects outside test callbacks (helpers, beforeEach, describe
+// bodies) are ignored.
 //
 // The DOM-context gate keeps pure-function contract specs legal:
 // expect(fn()).toBeNull() states the contract; it is not element-existence
@@ -69,9 +77,59 @@ const DEFAULT_TEST_FUNCTIONS = ['it', 'test'];
 
 const CHAIN_LINKS = new Set(['not', 'resolves', 'rejects']);
 
-const TEXT_QUERIES = new Set(['getByText', 'findByText', 'queryByText']);
-const TAUTOLOGY_MATCHERS = new Set(['toHaveTextContent', 'toBe']);
+// Tautology pairing is property-matched: a query only tautologizes an
+// assertion on the SAME property it pinned down.
+// - TEXT_QUERIES: the queried literal IS the element's text, so
+//   toHaveTextContent/toBe repeating it proves nothing.
+// - ACCNAME_QUERIES: the queried literal feeds the accessible name
+//   (label text, img alt, title fallback), so only toHaveAccessibleName
+//   repeating it is tautological - toHaveTextContent asserts a different
+//   property and stays legal.
+// - ROLE_QUERIES: the queried text lives in the options `name` property
+//   and pairs with toHaveAccessibleName like the other accName queries.
+// ByPlaceholderText/ByDisplayValue literals are neither text content nor
+// accessible name, so they get no tautology pairing.
+const TEXT_QUERIES = new Set([
+  'getByText',
+  'findByText',
+  'queryByText',
+  'getAllByText',
+  'findAllByText',
+  'queryAllByText',
+]);
 
+const ACCNAME_QUERIES = new Set([
+  'getByLabelText',
+  'findByLabelText',
+  'queryByLabelText',
+  'getAllByLabelText',
+  'findAllByLabelText',
+  'queryAllByLabelText',
+  'getByAltText',
+  'findByAltText',
+  'queryByAltText',
+  'getAllByAltText',
+  'findAllByAltText',
+  'queryAllByAltText',
+  'getByTitle',
+  'findByTitle',
+  'queryByTitle',
+  'getAllByTitle',
+  'findAllByTitle',
+  'queryAllByTitle',
+]);
+
+const ROLE_QUERIES = new Set([
+  'getByRole',
+  'findByRole',
+  'queryByRole',
+  'getAllByRole',
+  'findAllByRole',
+  'queryAllByRole',
+]);
+
+const TAUTOLOGY_MATCHERS = new Set(['toHaveTextContent', 'toBe']);
+const ACCNAME_TAUTOLOGY_MATCHERS = new Set(['toHaveAccessibleName']);
 // Presence checks are only theater in a rendered-DOM context: a pure
 // function spec asserting `expect(result).toBeNull()` is stating the
 // contract, not proving an element exists. A block counts as
@@ -103,6 +161,9 @@ interface ExpectChain {
   negated: boolean;
   matcherArgCount: number;
   queriedText: string | null;
+  // 'text' pairs with toHaveTextContent/toBe; 'accname' pairs only with
+  // toHaveAccessibleName - the tautology check is property-matched.
+  queryKind: 'text' | 'accname' | null;
   assertedLiteral: string | null;
 }
 
@@ -146,10 +207,32 @@ function isCalleeNamed(node: AstNode | undefined, names: ReadonlySet<string>) {
   );
 }
 
+function isIdentifierNamed(node: AstNode | undefined, name: string): boolean {
+  return (
+    node !== undefined &&
+    node.type === 'Identifier' &&
+    (node as { name: string }).name === name
+  );
+}
+
 function isExpectCall(node: AstNode | undefined): boolean {
   if (node === undefined || node.type !== 'CallExpression') return false;
   const callee = callParts(node).callee;
-  return isCalleeNamed(callee, new Set(['expect']));
+  if (isCalleeNamed(callee, new Set(['expect']))) return true;
+  // Vitest's expect.soft(...) asserts without aborting the test - same
+  // chain shape, so it is inspected identically.
+  if (
+    callee !== undefined &&
+    callee.type === 'MemberExpression' &&
+    memberParts(callee).computed !== true
+  ) {
+    const parts = memberParts(callee);
+    return (
+      isIdentifierNamed(parts.object, 'expect') &&
+      isIdentifierNamed(parts.property, 'soft')
+    );
+  }
+  return false;
 }
 
 function isFunctionNode(node: AstNode | undefined): boolean {
@@ -230,10 +313,97 @@ function isDomSignal(node: AstNode): boolean {
   return false;
 }
 
+// String literal or no-substitution template (`'X'`, `"X"`, `` `X` ``).
 function stringLiteral(node: AstNode | undefined): string | null {
-  if (node === undefined || node.type !== 'Literal') return null;
-  const value = (node as { value?: unknown }).value;
-  return typeof value === 'string' ? value : null;
+  if (node === undefined) return null;
+  if (node.type === 'Literal') {
+    const value = (node as { value?: unknown }).value;
+    return typeof value === 'string' ? value : null;
+  }
+  if (node.type === 'TemplateLiteral') {
+    const template = node as {
+      expressions?: unknown[];
+      quasis?: { value?: { cooked?: unknown } }[];
+    };
+    if (
+      Array.isArray(template.expressions) &&
+      template.expressions.length > 0
+    ) {
+      return null;
+    }
+    const quasis = template.quasis;
+    if (!Array.isArray(quasis) || quasis.length !== 1) return null;
+    const cooked = quasis[0]?.value?.cooked;
+    return typeof cooked === 'string' ? cooked : null;
+  }
+  return null;
+}
+
+// Unwrap expression wrappers so `expect(await screen.findByText('X'))`
+// and `expect((x as T)!)` still resolve to the inner call/identifier -
+// awaiting or casting must not hide the queried literal. AwaitExpression
+// carries `.argument`; every other wrapper carries `.expression`.
+// Node types that wrap an inner expression without changing semantics.
+const UNWRAP_EXPRESSION_TYPES = new Set([
+  'AwaitExpression',
+  'TSAsExpression',
+  'TSTypeAssertion',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'ChainExpression',
+]);
+
+function unwrapExpression(node: AstNode | undefined): AstNode | undefined {
+  let current = node;
+  for (let depth = 0; depth < 4 && current !== undefined; depth += 1) {
+    const type = (current as { type: string }).type;
+    if (UNWRAP_EXPRESSION_TYPES.has(type)) {
+      current = (
+        current as unknown as {
+          expression?: AstNode;
+          argument?: AstNode;
+        }
+      )[type === 'AwaitExpression' ? 'argument' : 'expression'] as AstNode;
+      continue;
+    }
+    return current;
+  }
+  return current;
+}
+
+// Static name of an object key: Identifier (`{ name: ... }`) or string
+// Literal (`{ 'name': ... }`); anything else is not statically known.
+function staticKeyName(key: AstNode | undefined): string | null {
+  if (key === undefined) return null;
+  if (key.type === 'Identifier') {
+    return (key as { name: string }).name;
+  }
+  if (key.type === 'Literal') {
+    const value = (key as { value?: unknown }).value;
+    return typeof value === 'string' ? value : null;
+  }
+  return null;
+}
+
+// The literal a *ByRole query pins down lives in the options object's
+// `name` property, not the first (role) argument.
+function roleQueryName(callNode: AstNode): string | null {
+  const options = nodeArguments(callNode)[1];
+  if (options === undefined || options.type !== 'ObjectExpression') {
+    return null;
+  }
+  const properties = (options as unknown as { properties?: AstNode[] })
+    .properties;
+  if (!Array.isArray(properties)) return null;
+  for (const prop of properties) {
+    if (prop.type !== 'Property') continue;
+    const key = (prop as unknown as { key?: AstNode }).key;
+    if (staticKeyName(key) !== 'name') continue;
+    return stringLiteral(
+      (prop as unknown as { value?: AstNode }).value as AstNode | undefined,
+    );
+  }
+  return null;
 }
 
 /**
@@ -282,16 +452,25 @@ function inspectExpectChain(expectNode: AstNode): ExpectChain | null {
   }
   if (matcher === null) return null;
 
-  const expectArg = nodeArguments(expectNode)[0];
+  const expectArg = unwrapExpression(nodeArguments(expectNode)[0]);
   let queriedText: string | null = null;
+  let queryKind: ExpectChain['queryKind'] = null;
   if (expectArg !== undefined && expectArg.type === 'CallExpression') {
     const callee = callParts(expectArg).callee;
-    if (
-      callee !== undefined &&
-      callee.type === 'MemberExpression' &&
-      TEXT_QUERIES.has(propertyName(callee) ?? '')
-    ) {
-      queriedText = stringLiteral(nodeArguments(expectArg)[0]);
+    if (callee !== undefined && callee.type === 'MemberExpression') {
+      const queryName = propertyName(callee) ?? '';
+      if (TEXT_QUERIES.has(queryName)) {
+        queriedText = stringLiteral(nodeArguments(expectArg)[0]);
+        queryKind = 'text';
+      } else if (
+        ACCNAME_QUERIES.has(queryName) ||
+        ROLE_QUERIES.has(queryName)
+      ) {
+        queriedText = ROLE_QUERIES.has(queryName)
+          ? roleQueryName(expectArg)
+          : stringLiteral(nodeArguments(expectArg)[0]);
+        queryKind = 'accname';
+      }
     }
   }
 
@@ -302,6 +481,7 @@ function inspectExpectChain(expectNode: AstNode): ExpectChain | null {
     negated,
     matcherArgCount: matcherArgs.length,
     queriedText,
+    queryKind,
     assertedLiteral: stringLiteral(matcherArgs[0]),
   };
 }
@@ -423,9 +603,13 @@ const rule: Rule.RuleModule = {
 
           if (!STRONG_MATCHERS.has(matcher)) continue;
 
+          const tautologyMatchers =
+            chain.queryKind === 'accname'
+              ? ACCNAME_TAUTOLOGY_MATCHERS
+              : TAUTOLOGY_MATCHERS;
           if (
             !chain.negated &&
-            TAUTOLOGY_MATCHERS.has(matcher) &&
+            tautologyMatchers.has(matcher) &&
             chain.queriedText !== null &&
             chain.queriedText === chain.assertedLiteral
           ) {

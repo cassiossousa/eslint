@@ -72,6 +72,28 @@ describe('@cassioss/eslint-plugin', () => {
     });
   });
 
+  it('exempts e2e specs from the test-theater rules', () => {
+    const configs = recommendedConfigs();
+    const specBlock = configs.findIndex(
+      (c) => c.name === '@cassioss/eslint-plugin/spec-file-rules',
+    );
+    const e2eBlock = configs.find(
+      (c) => c.name === '@cassioss/eslint-plugin/e2e-spec-exemption',
+    );
+    // Flat config resolves later entries first - the exemption must sit
+    // after spec-file-rules to override it for e2e paths.
+    expect(configs.indexOf(e2eBlock as Linter.Config)).toBeGreaterThan(
+      specBlock,
+    );
+    expect(e2eBlock?.files).toEqual(['**/e2e/**', '**/*.e2e.*']);
+    expect(e2eBlock?.plugins?.['@cassioss']).toBeDefined();
+    expect(e2eBlock?.rules).toEqual({
+      '@cassioss/no-presence-only-tests': 'off',
+      '@cassioss/no-internal-module-mocks': 'off',
+      '@cassioss/no-direct-fetch-stub': 'off',
+    });
+  });
+
   it('scopes no-filename-number-suffix to every linted file, options left to consumers', () => {
     const block = recommendedConfigs().find(
       (c) => c.name === '@cassioss/eslint-plugin/no-filename-number-suffix',

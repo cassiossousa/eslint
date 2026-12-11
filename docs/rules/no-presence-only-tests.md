@@ -26,9 +26,22 @@ For every `it()`/`test()` block (including `.each`, `.skip`, `.only`,
    `toBeEmptyDOMElement`, `toBeSelected`, `toBeInvalid`, `toBeRequired`,
    `toBeNull`, `toBeUndefined`, `toBeDefined`, `toBeTruthy`, `toBeFalsy`,
    `toBePartiallyChecked`, bare `toHaveBeenCalled` - is weak.
-3. **Tautology.** `expect(<get|find|query>ByText('X')).toHaveTextContent('X')`
-   or `.toBe('X')` with identical literals reports `tautologicalText`:
-   querying by text and asserting the same text proves nothing.
+3. **Tautology.** A text query (`*ByText`) paired with
+   `toHaveTextContent`/`toBe` repeating the same literal, or an
+   accessible-name query (`*ByLabelText`, `*ByAltText`, `*ByTitle`, or
+   `*ByRole` with a `name` option) paired with `toHaveAccessibleName`
+   repeating it, reports `tautologicalText`. The pairing is
+   property-matched: querying by accessible name does **not**
+   tautologize a `toHaveTextContent` assert, because `aria-label` and
+   visible text can legitimately differ. `*ByPlaceholderText` and
+   `*ByDisplayValue` literals are neither text content nor accessible
+   name, so they have no tautology pairing. Await, TS cast/satisfies/
+   non-null, and optional-chain wrappers around the `expect()` argument
+   are unwrapped first - `expect(await screen.findByText('X'))` cannot
+   hide the tautology. `expect.soft(...)` chains (Vitest) are inspected
+   identically. String literals include no-substitution template
+   literals; regexes, variables, and interpolated templates are not
+   comparable and never tautologize.
 4. **Bare call.** `expect(mock).toHaveBeenCalled()` with no arguments
    reports `bareCallAssertion` - assert `toHaveBeenCalledWith(...)` or
    `toHaveBeenCalledTimes(...)` to prove the call did the right thing.
@@ -109,6 +122,10 @@ it('calls back', () => {
 ];
 ```
 
+The rule ships enabled at `error` for `**/*.spec.*` and `**/*.test.*`
+in `configs.recommended`, exempted `off` for `**/e2e/**` and
+`**/*.e2e.*` by the built-in e2e block.
+
 ## What this rule cannot see
 
 - Assertions hidden inside custom helper functions - a block that only
@@ -119,5 +136,13 @@ it('calls back', () => {
   (`toHaveTextContent` on static fixture text can still be shallow).
   `check-mutation-diff`/Stryker is the arbiter of test quality; this
   rule is the fast static filter.
-- Tautologies through non-literal arguments (variables, regexes) - the
-  check requires identical string literals on both sides.
+- Tautologies through non-literal arguments (variables, regexes,
+  interpolated templates) - the check requires identical static strings
+  on both sides.
+- Tautologies through indirection the rule cannot see: assigning the
+  queried element to a variable first (`const el = await
+screen.findByText('X'); expect(el).toHaveTextContent('X')`), custom
+  query wrappers, or assertions hidden inside helper functions.
+- Cross-property coincidences: `getByLabelText('Email')` +
+  `toHaveTextContent('Email')` is legal by design (label text and text
+  content are different properties) even though the literals match.

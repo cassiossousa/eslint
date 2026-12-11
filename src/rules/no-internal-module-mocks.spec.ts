@@ -255,6 +255,8 @@ ruleTesterTs.run('no-internal-module-mocks (ts)', rule, {
   valid: [
     // Type-only imports cannot be spied or stubbed at runtime.
     `import type * as types from './types';\njest.spyOn(types, 'anything');`,
+    // Dynamic import of an external package is not internal.
+    `const m = await import('wxt/browser');\nm.browser.mockReturnValue(1);`,
   ],
   invalid: [
     {
@@ -270,6 +272,37 @@ ruleTesterTs.run('no-internal-module-mocks (ts)', rule, {
     {
       // satisfies/as expression on the stub receiver.
       code: `import { fn } from './mod';\n(fn as jest.Mock).mockReturnValue(1);`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockReturnValue', module: './mod' },
+        },
+      ],
+    },
+    {
+      // Non-null assertion on the stub receiver.
+      code: `import { fn } from './mod';\n(fn!).mockReturnValue(1);`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockReturnValue', module: './mod' },
+        },
+      ],
+    },
+    {
+      // satisfies alias of an internal export is traced through.
+      code: `import * as a from './a';\nconst m = a.f satisfies jest.Mock;\nm.mockReturnValue(1);`,
+      errors: [
+        {
+          messageId: 'internalStubbing',
+          data: { method: 'mockReturnValue', module: './a' },
+        },
+      ],
+    },
+    {
+      // Dynamic-import alias: `const m = await import('./mod')` binds the
+      // module namespace - stubbing its exports is internal mocking.
+      code: `const m = await import('./mod');\nm.fn.mockReturnValue(1);`,
       errors: [
         {
           messageId: 'internalStubbing',

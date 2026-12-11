@@ -30,8 +30,8 @@ interface Options {
   fetchGlobals?: string[];
 }
 
-// Unwrap member-expression roots and TS/chain wrappers down to the
-// underlying identifier (`globalThis.fetch` -> `globalThis`).
+// Unwrap member-expression roots and TS/chain/await wrappers down to
+// the underlying identifier (`globalThis.fetch` -> `globalThis`).
 function unwrapToIdentifier(node: AstNode): AstNode | null {
   let current = node;
   for (let depth = 0; depth < MAX_UNWRAP_DEPTH; depth += 1) {
@@ -40,8 +40,14 @@ function unwrapToIdentifier(node: AstNode): AstNode | null {
     switch ((current as { type: string }).type) {
       case 'TSAsExpression':
       case 'TSTypeAssertion':
+      case 'TSSatisfiesExpression':
+      case 'TSNonNullExpression':
       case 'ChainExpression':
         current = (current as unknown as { expression: AstNode }).expression;
+        break;
+      // AwaitExpression carries `.argument`, not `.expression`.
+      case 'AwaitExpression':
+        current = (current as unknown as { argument: AstNode }).argument;
         break;
       case 'MemberExpression':
         current = (current as unknown as { object: AstNode }).object;

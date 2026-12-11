@@ -84,6 +84,55 @@ function isRelativeSpecifier(specifier: string): boolean {
   return specifier.startsWith('./') || specifier.startsWith('../');
 }
 
+// Expression wrappers that hide an inner node without changing what it
+// resolves to - await carries `.argument`, the rest `.expression`.
+const UNWRAP_TYPES = new Set([
+  'AwaitExpression',
+  'TSAsExpression',
+  'TSTypeAssertion',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'ChainExpression',
+]);
+
+// `import('x')` possibly wrapped in await/TS expressions -> 'x'.
+// `const m = await import('./mod')` binds the module namespace, so the
+// dynamic-import specifier is the import source for alias tracing.
+function dynamicImportSpecifier(node: AstNode): string | null {
+  let current: AstNode | undefined = node;
+  for (
+    let depth = 0;
+    depth < MAX_ALIAS_DEPTH && current !== undefined;
+    depth += 1
+  ) {
+    const type = (current as { type: string }).type;
+    if (UNWRAP_TYPES.has(type)) {
+      // AwaitExpression carries `.argument`; the rest carry `.expression`.
+      current = (
+        current as unknown as { expression?: AstNode; argument?: AstNode }
+      )[type === 'AwaitExpression' ? 'argument' : 'expression'] as AstNode;
+      continue;
+    }
+    // Modern parsers emit ImportExpression { source }; older shapes use
+    // CallExpression with an Import callee. Both carry the specifier.
+    if (current.type === 'ImportExpression') {
+      const source = (current as unknown as { source?: AstNode }).source;
+      if (isStringLiteral(source)) return source.value;
+      return templateStringValue(source);
+    }
+    const calleeType = (current as unknown as { callee?: { type?: string } })
+      .callee?.type;
+    if (current.type === 'CallExpression' && calleeType === 'Import') {
+      const args = (current as unknown as { arguments?: AstNode[] }).arguments;
+      const first = Array.isArray(args) ? args[0] : undefined;
+      if (isStringLiteral(first)) return first.value;
+      return templateStringValue(first);
+    }
+    return null;
+  }
+  return null;
+}
+
 const rule: Rule.RuleModule = {
   meta: {
     type: 'suggestion',
@@ -220,8 +269,9 @@ const rule: Rule.RuleModule = {
       return parts.args[0] ?? null;
     }
 
-    // Unwrap TS casts, ChainExpression, member-expression roots, and
-    // jest.mocked(x) down to the underlying identifier, depth-bounded.
+    // Unwrap TS casts/satisfies/non-null, await, ChainExpression,
+    // member-expression roots, and jest.mocked(x) down to the underlying
+    // identifier, depth-bounded.
     function unwrapToIdentifier(node: AstNode): AstNode | null {
       let current = node;
       for (let depth = 0; depth < MAX_ALIAS_DEPTH; depth += 1) {
@@ -230,9 +280,15 @@ const rule: Rule.RuleModule = {
         switch ((current as { type: string }).type) {
           case 'TSAsExpression':
           case 'TSTypeAssertion':
+          case 'TSSatisfiesExpression':
+          case 'TSNonNullExpression':
           case 'ChainExpression':
             current = (current as unknown as { expression: AstNode })
               .expression;
+            break;
+          // AwaitExpression carries `.argument`, not `.expression`.
+          case 'AwaitExpression':
+            current = (current as unknown as { argument: AstNode }).argument;
             break;
           case 'MemberExpression':
             current = (current as unknown as { object: AstNode }).object;
@@ -281,6 +337,8 @@ const rule: Rule.RuleModule = {
           if (def.type === 'Variable') {
             const init = resolveSingleDefInit(ident, currentScope);
             if (init === null || init === undefined) return null;
+            const dynamicSpecifier = dynamicImportSpecifier(init);
+            if (dynamicSpecifier !== null) return dynamicSpecifier;
             const inner = unwrapToIdentifier(init);
             if (inner === null || inner === ident) return null;
             return importSourceOf(inner, currentScope, depth + 1);

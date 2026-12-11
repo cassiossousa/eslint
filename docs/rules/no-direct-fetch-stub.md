@@ -14,14 +14,18 @@ route rejection and per-test reset by construction, so the safe path is
 the only path.
 
 The rule ships enabled at `error` for `**/*.spec.*` and `**/*.test.*`
-in `configs.recommended`. Helpers must live outside those globs
-(`src/test/`, `src/testkit/`, `tests/helpers/`) to install the stub.
+in `configs.recommended`, with a built-in exemption that turns it (and
+the other spec-file rules) `off` for `**/e2e/**` and `**/*.e2e.*` -
+Playwright specs are not Jest/RTL theater. Helpers must live outside
+those globs (`src/test/`, `src/testkit/`, `tests/helpers/`) to install
+the stub.
 
 ## What is reported
 
 - `global.fetch = ...`, `globalThis.fetch = ...`, `window.fetch = ...`,
   `self.fetch = ...` (including computed `['fetch']` access and TS
-  casts on the global object).
+  casts, `satisfies`, non-null `!`, and `await` wrappers on the global
+  object).
 - `jest.spyOn(<fetch global>, 'fetch')` and
   `jest.replaceProperty(<fetch global>, 'fetch', ...)`.
 - `jest.stubGlobal('fetch', ...)` / `vi.stubGlobal('fetch', ...)` when

@@ -39,10 +39,52 @@ ruleTester.run('no-presence-only-tests', rule, {
       render(el);
       expect(screen.getByText('hi')).toHaveTextContent('hi there');
     });`,
-    // ByRole/ByLabel queries are not tautology-checked.
-    `it('names region', () => {
+    // Await/TS wrappers around the expect() argument do not hide a
+    // different-literal strong assertion.
+    `it('awaited query different literal', async () => {
       render(el);
-      expect(screen.getByRole('heading', { name: 'Hi' })).toHaveTextContent('Hi');
+      expect(await screen.findByText('Hi')).toHaveTextContent('Hi there');
+    });`,
+    // Negated tautology-shaped asserts are strong, not tautological.
+    `it('negated awaited', async () => {
+      render(el);
+      expect(await screen.findByText('Hi')).not.toHaveTextContent('Hi');
+    });`,
+    // ByRole name option with a different asserted literal passes.
+    `it('names region differently', () => {
+      render(el);
+      expect(screen.getByRole('heading', { name: 'Hi' })).toHaveTextContent('Hello');
+    });`,
+    // Property-matched tautology: the accName query does NOT tautologize
+    // a text-content assertion - aria-label and text can legitimately
+    // differ, so asserting text == queried name is a real check.
+    `it('role name vs text content', () => {
+      render(el);
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveTextContent('Save');
+    });`,
+    `it('label vs text content', () => {
+      render(el);
+      expect(screen.getByLabelText('Email')).toHaveTextContent('Email');
+    });`,
+    // Placeholder/display-value literals are neither text content nor
+    // accName - no tautology pairing exists for them.
+    `it('placeholder attribute assert', () => {
+      render(el);
+      expect(screen.getByPlaceholderText('Search')).toHaveAttribute('placeholder', 'Search');
+    });`,
+    `it('display value assert', () => {
+      render(el);
+      expect(screen.getByDisplayValue('42')).toHaveValue(42);
+    });`,
+    // Non-literal query arguments (regex, variables) cannot be compared
+    // to the asserted literal - no tautology is provable.
+    `it('regex role name', () => {
+      render(el);
+      expect(screen.getByRole('button', { name: /save/i })).toHaveAccessibleName('Save');
+    });`,
+    `it('variable query text', () => {
+      render(el);
+      expect(screen.getByText(label)).toHaveTextContent('Hi');
     });`,
     // Weak matchers WITHOUT a DOM context are contract assertions.
     `it('returns null on miss', () => {
@@ -159,6 +201,82 @@ ruleTester.run('no-presence-only-tests', rule, {
       code: `it('tautology be', () => {
         render(el);
         expect(screen.getByText('Hi')).toBe('Hi');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // Awaiting the query must not hide the tautology.
+    {
+      code: `it('awaited tautology', async () => {
+        render(el);
+        expect(await screen.findByText('Hi')).toHaveTextContent('Hi');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // Accessible-name queries tautologize only toHaveAccessibleName -
+    // the queried literal feeds the accName, not the text content.
+    {
+      code: `it('label accname tautology', () => {
+        render(el);
+        expect(screen.getByLabelText('Email')).toHaveAccessibleName('Email');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    {
+      code: `it('alt accname tautology', () => {
+        render(el);
+        expect(screen.getByAltText('Logo')).toHaveAccessibleName('Logo');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    {
+      code: `it('title accname tautology', () => {
+        render(el);
+        expect(screen.getByTitle('Close')).toHaveAccessibleName('Close');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // Template literals without substitutions count as literals too.
+    {
+      code: "it('template tautology', () => {\n  render(el);\n  expect(screen.getByText(`Hi`)).toHaveTextContent(`Hi`);\n});",
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // ByRole's queried text is the `name` option, not the role argument.
+    {
+      code: `it('role name tautology', () => {
+        render(el);
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleName('Save');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    {
+      code: `it('awaited role name tautology', async () => {
+        render(el);
+        expect(await screen.findByRole('button', { name: 'Save' })).toHaveAccessibleName('Save');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // Vitest expect.soft chains are inspected like expect().
+    {
+      code: `it('soft weak', () => {
+        render(el);
+        expect.soft(screen.getByText('x')).toBeInTheDocument();
+      });`,
+      errors: [{ messageId: 'missingStrongAssertion' }],
+    },
+    {
+      code: `it('soft tautology', () => {
+        render(el);
+        expect.soft(screen.getByText('Hi')).toHaveTextContent('Hi');
+      });`,
+      errors: [{ messageId: 'tautologicalText' }],
+    },
+    // A tautological chain is reported even when the block also carries
+    // a genuine strong assertion - chain-level precision, not block-level.
+    {
+      code: `it('mixed tautology plus real assert', () => {
+        render(el);
+        expect(screen.getByText('Hi')).toHaveTextContent('Hi');
+        expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
       });`,
       errors: [{ messageId: 'tautologicalText' }],
     },
