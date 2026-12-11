@@ -15,6 +15,7 @@ import type { ESLint, Linter } from 'eslint';
 import packageJson from '../package.json';
 import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
+import noDirectFetchStub from './rules/no-direct-fetch-stub';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noInternalModuleMocks from './rules/no-internal-module-mocks';
@@ -41,6 +42,7 @@ const plugin: ESLint.Plugin = {
     'no-dynamic-env-var': noDynamicEnvVar,
     'no-presence-only-tests': noPresenceOnlyTests,
     'no-internal-module-mocks': noInternalModuleMocks,
+    'no-direct-fetch-stub': noDirectFetchStub,
     'unicode-guard': unicodeGuard,
   },
 };
@@ -74,6 +76,7 @@ const recommended: Linter.Config[] = [
     rules: {
       '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
+      '@cassioss/no-direct-fetch-stub': 'error',
     },
   },
   {

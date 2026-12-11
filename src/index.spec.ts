@@ -31,6 +31,7 @@ describe('@cassioss/eslint-plugin', () => {
         'no-dynamic-env-var',
         'no-presence-only-tests',
         'no-internal-module-mocks',
+        'no-direct-fetch-stub',
         'unicode-guard',
       ]),
     );
@@ -67,6 +68,7 @@ describe('@cassioss/eslint-plugin', () => {
     expect(block?.rules).toEqual({
       '@cassioss/no-presence-only-tests': 'error',
       '@cassioss/no-internal-module-mocks': 'error',
+      '@cassioss/no-direct-fetch-stub': 'error',
     });
   });
 
