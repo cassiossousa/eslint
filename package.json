@@ -56,7 +56,6 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --coverage --runInBand",
     "typecheck": "tsc --noEmit",
-    "verify": "node scripts/verify-all.mjs --parallel --keep-going",
     "verify-agent": "node scripts/verify-all.mjs --suite agent",
     "verify-all": "node scripts/verify-all.mjs --parallel --keep-going",
     "verify-pre-commit": "node scripts/verify-pre-commit.mjs",
