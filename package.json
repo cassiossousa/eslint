@@ -47,7 +47,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "check-dead-code": "knip",
     "check-standards-drift": "node .standards/sync/sync-standards.mjs check",
-    "check-test-only-exports": "node scripts/check-test-only-exports.mjs",
+    "check-single-use-files": "node scripts/check-single-use-files.mjs",
     "confirm-allowlist": "node scripts/confirm-allowlist.mjs",
     "lint": "npm run build && eslint .",
     "lint-staged": "lint-staged",
