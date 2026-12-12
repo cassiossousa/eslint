@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "submoduleSha": "845889c8e358f9f621873d720135f933b0de85d9",
+  "submoduleSha": "f7f2480c50cbcb24acfa59000b881d0eb8973b46",
   "files": {
     ".agents/agents/pr-writer.md": "9c273832cdb7810bbb1487fe7c98f89bc726c824fb251fdf792a3fb746cd36fd",
     ".agents/agents/reviewer.md": "3b9fd54a0f486ff77457ad9d737c43400b242a110d64c7753428ee98cbdd529c",
@@ -52,6 +52,8 @@
     "scripts/check-script-orchestration.spec.mjs": "e5f924c154b16d6fa09cb8ea190c894d060908419ffa8b4792a5f39f9e415846",
     "scripts/check-supply-chain.mjs": "65445ae1e7aa6ddf3fcfd88eb8ade0c4059152464944e9c4cc0883efd9f011fb",
     "scripts/check-supply-chain.spec.mjs": "2be68cc649e081c218364cf451fa20e4bee8625e334c352200bb5df2eac102a2",
+    "scripts/check-test-only-exports.mjs": "cf9e4861685a89f5b78f86e332f502b54bc429d4a0461394c14103a930392dcd",
+    "scripts/check-test-only-exports.spec.mjs": "115d06bd56e7e8aa97e718cad998cc3d4442aa62fba068889addf4f15e2d6a66",
     "scripts/check-tree.mjs": "d069755a8db573def934cae9a8f591fc4ce09433ff40917acb611f2e954ea87c",
     "scripts/check-tree.spec.mjs": "ab9d1bb9e1b0989c87d54c689dda6cc9c56806831837a5a34e149377010e4364",
     "scripts/check-vocabulary.mjs": "dbd33ceddbc8bace17d2313c6589900bc5276207df3548577fd4a9c1959094a5",
@@ -88,7 +90,7 @@
     "scripts/script-runner.spec.mjs": "55505d526eda04de5f49993c0308684d3fb5068513a82b52d2acca15f4bea850",
     "scripts/semver-lite.mjs": "b4a2f5f577ea135ba9fd7965ff6ae3b929ac02fdb8a38936f900665dd18bac14",
     "scripts/semver-lite.spec.mjs": "542316ff5cdca32a05e59a69bd420f45a7edb5a7a68b6dc233b3539746d99ac8",
-    "scripts/spec-helpers.mjs": "eab313dc71d89bc0cd4a6ba6a6e77abf31426419e7f53f5e10253a1cfbb0b442",
+    "scripts/spec-helpers.mjs": "88bf2c985b900a404960d8a1ff7893e2a986f2b513c560e8751c0521326a2306",
     "scripts/test-changed.mjs": "846bc2e73807909351376ba86139276e20e09dce037391f50cca98ff7cba737b",
     "scripts/test-changed.spec.mjs": "a22d45350a5026883ff3d8f4aebd73c87d9cd240448b75a4a70a5d857551821b",
     "scripts/verify-all-formatting.mjs": "34a92aba0a326091ca4a7fb041babcc11f4de2d6323ae442d0c89336cc06e4a1",
