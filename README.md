@@ -18,6 +18,8 @@ highlights:
   - 11 published npm rules covering complexity limits, identifier naming, env-var hygiene, and spec-quality guardrails
 ---
 
+[English](README.md) | [Português (pt-BR)](README.pt-BR.md)
+
 # @cassioss/eslint-plugin
 
 Opinionated ESLint rules for flat config, based on gates and protections used in other repositories to guide agentic coding.
