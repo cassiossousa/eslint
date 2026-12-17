@@ -15,6 +15,7 @@ highlights:
   - Self-contained `configs.recommended` flat-config array
   - Parser-agnostic filename rules via a stub parser
   - Env-var rules share AST read detection with dynamic-key warnings
+  - 11 published npm rules covering complexity limits, identifier naming, env-var hygiene, and spec-quality guardrails
 ---
 
 [English](README.md) | [Português (pt-BR)](README.pt-BR.md)
