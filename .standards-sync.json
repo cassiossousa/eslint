@@ -46,8 +46,6 @@
     "scripts/check-gate-specs.spec.mjs": "1db3347cf2f3871c61a9172c35721a7fab4db74ce40b44124a219a8f3243f6cb",
     "scripts/check-mutation-floor.mjs": "e9527ff89cab56779999afab8524e4645bceb2dc85f3d1450da8e4bcac9c5a2b",
     "scripts/check-mutation-floor.spec.mjs": "ce3d8859513792d687aa36e8b1599903d603ba0f1b90e64aca8a58b5e16b103e",
-    "scripts/check-regression-guards.mjs": "5c2dd35f1c98e5a615f2fda8489852ef5cc1aebba9186e58bc93f732419d1dbe",
-    "scripts/check-regression-guards.spec.mjs": "7b0c25335dca7d0806deb14334b266ed80063608df4e5adbe2b2f2dcfe23bcd3",
     "scripts/check-script-orchestration.mjs": "2efeecfa29c21f1a938f73b78290d258965f1dc7e3a0b9c766d7458f89e2b557",
     "scripts/check-script-orchestration.spec.mjs": "e5f924c154b16d6fa09cb8ea190c894d060908419ffa8b4792a5f39f9e415846",
     "scripts/check-single-use-files.mjs": "31350ea4131f2d393b14b9f86f586c04720efe41fda8f6e3df6679702f2f8f52",
