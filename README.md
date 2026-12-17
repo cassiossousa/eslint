@@ -17,6 +17,8 @@ highlights:
   - Env-var rules share AST read detection with dynamic-key warnings
 ---
 
+[English](README.md) | [Português (pt-BR)](README.pt-BR.md)
+
 # @cassioss/eslint-plugin
 
 Opinionated ESLint rules for flat config, based on gates and protections used in other repositories to guide agentic coding.
