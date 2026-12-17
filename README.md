@@ -5,6 +5,7 @@ featured: true
 category: tooling
 technologies:
   - ESLint
+  - npm
   - TypeScript
   - Jest
 summary:
