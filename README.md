@@ -13,10 +13,9 @@ summary:
   - Ships a self-contained recommended config covering complexity, dispatch, suppression, naming, and env-var hygiene.
   - Each rule is documented with examples and covered by Jest RuleTester specs.
 highlights:
-  - Self-contained `configs.recommended` flat-config array
-  - Parser-agnostic filename rules via a stub parser
-  - Env-var rules share AST read detection with dynamic-key warnings
-  - 11 published npm rules covering complexity limits, identifier naming, env-var hygiene, and spec-quality guardrails
+  - Drop-in recommended flat config for ESLint 9
+  - 11 published npm rules for complexity, naming, and env hygiene
+  - RuleTester specs and docs shipped per rule
 ---
 
 [English](README.md) | [Português (pt-BR)](README.pt-BR.md)

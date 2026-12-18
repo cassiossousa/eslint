@@ -13,10 +13,9 @@ summary:
   - Entrega uma config recomendada autocontida cobrindo complexidade, dispatch, supressão, nomenclatura e higiene de variáveis de ambiente.
   - Cada regra é documentada com exemplos e coberta por specs Jest com RuleTester.
 highlights:
-  - Array autocontido `configs.recommended` de flat config
-  - Regras de nome de arquivo agnósticas de parser via stub parser
-  - Regras de variáveis de ambiente compartilham detecção de leitura AST com warnings de chave dinâmica
-  - 11 regras publicadas no npm cobrindo limites de complexidade, nomenclatura de identificadores, higiene de env vars e guardrails de qualidade de specs
+  - Config flat recomendada pronta para uso no ESLint 9
+  - 11 regras publicadas no npm para complexidade, nomenclatura e higiene de env vars
+  - Specs RuleTester e documentação entregues por regra
 ---
 
 [English](README.md) | [Português (pt-BR)](README.pt-BR.md)
