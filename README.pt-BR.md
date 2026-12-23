@@ -14,7 +14,7 @@ summary:
   - Cada regra é documentada com exemplos e coberta por specs Jest com RuleTester.
 highlights:
   - Config flat recomendada pronta para uso no ESLint 9
-  - 11 regras publicadas no npm para complexidade, nomenclatura e higiene de env vars
+  - 12 regras publicadas no npm para complexidade, nomenclatura, higiene de env vars e tamanho de literais de módulo
   - Specs RuleTester e documentação entregues por regra
 ---
 
@@ -48,6 +48,7 @@ global em `plugins` é necessária. Ele habilita:
 - `@cassioss/max-leaf-conditions` - error
 - `@cassioss/no-boolean-dispatch` - error
 - `@cassioss/no-lint-suppressions` - error
+- `@cassioss/no-large-module-literals` - error
 - `@cassioss/no-number-suffix` - error
 - `@cassioss/no-undeclared-env-var` - error
 - `@cassioss/no-dynamic-env-var` - error
@@ -67,6 +68,7 @@ de config; veja [docs/rules](docs/rules).
 | [`@cassioss/max-leaf-conditions`](docs/rules/max-leaf-conditions.md)             | Sinaliza cadeias lógicas maximais (`&&`, `\|\|`, `??`) com mais de `maxOperands` condições folha (padrão 4), ex.: `a && b && c && d && e`. Operandos de array com boolean-dispatch (`.some()`/`.every()`/`.includes(true\|false)` em literais) contam sua aridade.                                                                             |
 | [`@cassioss/no-boolean-dispatch`](docs/rules/no-boolean-dispatch.md)             | Sinaliza condições avaliadas empacotadas em arrays e agregadas via `.some()`/`.every()`/`.includes()`/`.find()`/`.filter()`, `.includes(true\|false)` em qualquer receptor, e avaliação adiada estilo `.map().some(Boolean)` - as formas que agentes usam para esconder branches de gates de complexidade.                                     |
 | [`@cassioss/no-lint-suppressions`](docs/rules/no-lint-suppressions.md)           | Proíbe comentários `eslint-disable`, `@ts-ignore`, `biome-ignore`, `prettier-ignore`, `oxlint-disable`, `@ts-expect-error`, `@ts-nocheck`, típicos de agentes tentando contornar regras do projeto                                                                                                                                             |
+| [`@cassioss/no-large-module-literals`](docs/rules/no-large-module-literals.md)   | Sinaliza literais de array/objeto em nível de módulo acima de `maxElements` (padrão 15) - dados inline gigantes pertencem a um arquivo de dados ou fixture; porta o gate `check-data-literals` do dev-standards para feedback inline no editor                                                              |
 | [`@cassioss/no-number-suffix`](docs/rules/no-number-suffix.md)                   | Sinaliza sufixos numéricos em nomes de identificadores (`foo1`, `PAGE_1`, `sha256`) - sufixos ordinais codificam posição, não significado                                                                                                                                                                                                      |
 | [`@cassioss/no-undeclared-env-var`](docs/rules/no-undeclared-env-var.md)         | Exige que toda leitura de variável de ambiente (`process.env`, `import.meta.env`, `Bun.env`, `Deno.env.get()`) esteja declarada em `.env.example` - pega typos e requisitos não documentados                                                                                                                                                   |
 | [`@cassioss/no-dynamic-env-var`](docs/rules/no-dynamic-env-var.md)               | Avisa sobre leituras de env via chaves computadas (`process.env[name]`), que nenhuma ferramenta consegue verificar contra `.env.example`                                                                                                                                                                                                       |
