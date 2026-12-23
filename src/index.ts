@@ -19,6 +19,7 @@ import noDirectFetchStub from './rules/no-direct-fetch-stub';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noInternalModuleMocks from './rules/no-internal-module-mocks';
+import noLargeModuleLiterals from './rules/no-large-module-literals';
 import noLintSuppressions from './rules/no-lint-suppressions';
 import noNumberSuffix from './rules/no-number-suffix';
 import noUnassertedActions from './rules/no-unasserted-actions';
@@ -41,6 +42,7 @@ const plugin: ESLint.Plugin = {
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
     'no-internal-module-mocks': noInternalModuleMocks,
+    'no-large-module-literals': noLargeModuleLiterals,
     'no-direct-fetch-stub': noDirectFetchStub,
     'no-unasserted-actions': noUnassertedActions,
     'unicode-guard': unicodeGuard,
@@ -60,6 +62,7 @@ const recommended: Linter.Config[] = [
       '@cassioss/max-leaf-conditions': 'error',
       '@cassioss/no-boolean-dispatch': 'error',
       '@cassioss/no-lint-suppressions': 'error',
+      '@cassioss/no-large-module-literals': 'error',
       '@cassioss/no-number-suffix': 'error',
       '@cassioss/no-undeclared-env-var': 'error',
       '@cassioss/no-dynamic-env-var': 'error',
