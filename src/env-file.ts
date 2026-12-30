@@ -130,8 +130,10 @@ export function findEnvFile(
     const candidate = path.join(dir, fileName);
     try {
       if (fs.statSync(candidate).isFile()) return candidate;
-    } catch {
-      // Not here; keep walking up.
+    } catch (error) {
+      // Only "not here" is expected while walking up; propagate real errors.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
     }
     const parent = path.dirname(dir);
     if (parent === dir) return null;

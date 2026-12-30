@@ -1,7 +1,7 @@
 {
   "name": "@cassioss/eslint-plugin",
-  "version": "0.0.11",
-  "description": "Opinionated ESLint rules for flat config: no lint suppressions, bounded logical chains, boolean-dispatch packing bans, numeric-suffix bans, non-ASCII symbol bans with autofix, env-var declaration checks, and test-theater bans.",
+  "version": "0.0.12",
+  "description": "Opinionated ESLint rules for flat config: no lint suppressions, bounded logical chains, boolean-dispatch packing bans, numeric-suffix bans, non-ASCII symbol bans with autofix, env-var declaration checks, failure-masking bans, and test-theater bans.",
   "keywords": [
     "eslint",
     "eslintplugin",
