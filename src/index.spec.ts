@@ -26,6 +26,7 @@ describe('@cassioss/eslint-plugin', () => {
         'no-boolean-dispatch',
         'no-lint-suppressions',
         'no-filename-number-suffix',
+        'no-failure-masking',
         'no-number-suffix',
         'no-undeclared-env-var',
         'no-dynamic-env-var',
@@ -102,6 +103,14 @@ describe('@cassioss/eslint-plugin', () => {
     );
     expect(block?.files).toEqual(['**']);
     expect(block?.rules?.['@cassioss/no-filename-number-suffix']).toBe('error');
+  });
+
+  it('scopes no-failure-masking to every linted file', () => {
+    const block = recommendedConfigs().find(
+      (c) => c.name === '@cassioss/eslint-plugin/no-failure-masking',
+    );
+    expect(block?.files).toEqual(['**']);
+    expect(block?.rules?.['@cassioss/no-failure-masking']).toBe('error');
   });
 
   it('ships a stub parser so non-JS files reach parser-agnostic rules', () => {

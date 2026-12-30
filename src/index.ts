@@ -17,6 +17,7 @@ import maxLeafConditions from './rules/max-leaf-conditions';
 import noBooleanDispatch from './rules/no-boolean-dispatch';
 import noDirectFetchStub from './rules/no-direct-fetch-stub';
 import noDynamicEnvVar from './rules/no-dynamic-env-var';
+import noFailureMasking from './rules/no-failure-masking';
 import noFilenameNumberSuffix from './rules/no-filename-number-suffix';
 import noInternalModuleMocks from './rules/no-internal-module-mocks';
 import noLargeModuleLiterals from './rules/no-large-module-literals';
@@ -38,6 +39,7 @@ const plugin: ESLint.Plugin = {
     'no-boolean-dispatch': noBooleanDispatch,
     'no-lint-suppressions': noLintSuppressions,
     'no-filename-number-suffix': noFilenameNumberSuffix,
+    'no-failure-masking': noFailureMasking,
     'no-number-suffix': noNumberSuffix,
     'no-undeclared-env-var': noUndeclaredEnvVar,
     'no-dynamic-env-var': noDynamicEnvVar,
@@ -104,6 +106,15 @@ const recommended: Linter.Config[] = [
     files: ['**'],
     plugins: { '@cassioss': plugin },
     rules: { '@cassioss/no-filename-number-suffix': 'error' },
+  },
+  {
+    // Parser-agnostic failure-masking checks: AST rules cover JS/TS catch
+    // and promise handlers; the same rule text-scans workflows, shell,
+    // hooks, package.json, and inline HTML through the stub parser.
+    name: '@cassioss/eslint-plugin/no-failure-masking',
+    files: ['**'],
+    plugins: { '@cassioss': plugin },
+    rules: { '@cassioss/no-failure-masking': 'error' },
   },
   {
     // Non-JS files still need a parser to be linted at all. The stub gives
