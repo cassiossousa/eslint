@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "submoduleSha": "c6811b685520709c3498b7df9b85665e18e8a1c7",
+  "submoduleSha": "a482e8ca2d55ac5cd834cbb7f3651fc36cf03a2f",
   "files": {
     ".agents/agents/pr-writer.md": "9c273832cdb7810bbb1487fe7c98f89bc726c824fb251fdf792a3fb746cd36fd",
     ".agents/agents/reviewer.md": "3b9fd54a0f486ff77457ad9d737c43400b242a110d64c7753428ee98cbdd529c",
