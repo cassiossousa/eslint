@@ -68,8 +68,19 @@ function isHtmlFile(filename: string): boolean {
 // GitHub expression spans (`${{ ... }}`) are boolean logic, not shell -
 // blank them out (length-preserving) before scanning so `||` inside
 // expressions cannot false-positive and reported offsets stay aligned.
+// indexOf-based: a lazy-regex version backtracks polynomially on inputs
+// dense with `${{` (CodeQL js/polynomial-redos).
 function maskGithubExpressions(text: string): string {
-  return text.replace(/\$\{\{[\s\S]*?\}\}/g, (span) => ' '.repeat(span.length));
+  let result = '';
+  let cursor = 0;
+  for (;;) {
+    const start = text.indexOf('${{', cursor);
+    if (start === -1) return result + text.slice(cursor);
+    const end = text.indexOf('}}', start + 3);
+    if (end === -1) return result + text.slice(cursor);
+    result += text.slice(cursor, start) + ' '.repeat(end + 2 - start);
+    cursor = end + 2;
+  }
 }
 
 const TEXT_RULES: TextRule[] = [
@@ -96,14 +107,40 @@ const TEXT_RULES: TextRule[] = [
     pattern: /\bset\s+\+e\b/g,
     appliesTo: isShellFile,
   },
-  {
-    // Inline <script> catch with an empty (or comment-only) body.
-    messageId: 'emptyInlineCatch',
-    pattern:
-      /catch\s*(?:\([^)]*\))?\s*\{(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*\}/g,
-    appliesTo: isHtmlFile,
-  },
 ];
+
+// Inline <script> catch with an empty (or comment-only) body. A regex
+// cannot express "only whitespace/comments until }" without nested
+// quantifiers that backtrack exponentially (CodeQL js/exponential-redos),
+// so the body is scanned linearly: skip whitespace and comments, then
+// require an immediate `}`.
+function scanEmptyInlineCatch(
+  text: string,
+): Array<{ start: number; end: number }> {
+  const matches: Array<{ start: number; end: number }> = [];
+  const head = /\bcatch\s*(?:\([^)]*\))?\s*\{/g;
+  for (const match of text.matchAll(head)) {
+    let i = match.index + match[0].length;
+    for (;;) {
+      while (i < text.length && /\s/.test(text[i] ?? '')) i += 1;
+      if (text.startsWith('//', i)) {
+        const newline = text.indexOf('\n', i + 2);
+        i = newline === -1 ? text.length : newline;
+        continue;
+      }
+      if (text.startsWith('/*', i)) {
+        const close = text.indexOf('*/', i + 2);
+        i = close === -1 ? text.length : close + 2;
+        continue;
+      }
+      break;
+    }
+    if (text[i] === '}') {
+      matches.push({ start: match.index, end: i + 1 });
+    }
+  }
+  return matches;
+}
 
 function offsetToLoc(text: string, offset: number) {
   const before = text.slice(0, offset);
@@ -250,6 +287,14 @@ const rule: Rule.RuleModule = {
             loc: locForMatch(text, match.index, match.index + match[0].length),
             messageId: line.messageId,
             data: { match: match[0].trim() },
+          });
+        }
+      }
+      if (isHtmlFile(normalized)) {
+        for (const span of scanEmptyInlineCatch(text)) {
+          context.report({
+            loc: locForMatch(text, span.start, span.end),
+            messageId: 'emptyInlineCatch',
           });
         }
       }
