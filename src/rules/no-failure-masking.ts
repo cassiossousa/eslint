@@ -5,13 +5,15 @@
 // no observable trace.
 //
 // Two surfaces:
-//  - JS/TS AST: empty `catch` clauses (comments do not exempt them) and
-//    promise rejection handlers (`.catch(fn)`, `.then(ok, fn)`) whose body
-//    is empty or produces only a constant value with no observable effect.
+//  - JS/TS AST: empty `catch` clauses (comments do not exempt them),
+//    catch clauses whose body only returns constants, and promise
+//    rejection handlers (`.catch(fn)`, `.then(ok, fn)`) whose body is
+//    empty or produces only a constant value with no observable effect.
 //  - Text scan for files ESLint can only stub-parse (workflows, shell,
-//    hooks, package.json, inline HTML): `|| true` / `|| :`, `set +e`,
-//    `continue-on-error: true`, `if-no-files-found: warn`, and empty
-//    inline `catch (e) {}` in HTML.
+//    hooks, package.json, inline HTML): `|| true` / `|| :` / `|| exit 0` /
+//    `|| return 0`, `set +e` (shell files and workflow `run:` blocks),
+//    `continue-on-error: true`, `if-no-files-found: warn|ignore`, and
+//    empty inline `catch (e) {}` in HTML.
 //
 // A handler counts as handled when it can have an observable effect: any
 // Call/New/Await/Yield/assignment/update/tagged-template node, a throw,
@@ -91,7 +93,7 @@ const TEXT_RULES: TextRule[] = [
   },
   {
     messageId: 'shellMask',
-    pattern: /\|\|\s*(?:true|:)(?![\w])/g,
+    pattern: /\|\|\s*(?:true|:|exit\s+0|return\s+0)(?![\w])/g,
     appliesTo: (filename) =>
       isWorkflowFile(filename) ||
       isShellFile(filename) ||
@@ -103,9 +105,14 @@ const TEXT_RULES: TextRule[] = [
     appliesTo: isWorkflowFile,
   },
   {
+    messageId: 'ifNoFilesIgnore',
+    pattern: /if-no-files-found\s*:\s*ignore\b/g,
+    appliesTo: isWorkflowFile,
+  },
+  {
     messageId: 'setPlusE',
     pattern: /\bset\s+\+e\b/g,
-    appliesTo: isShellFile,
+    appliesTo: (filename) => isShellFile(filename) || isWorkflowFile(filename),
   },
 ];
 
@@ -200,6 +207,28 @@ function containsEffect(
   );
 }
 
+// A block counts as silent when every statement is a `return` of a
+// constant or effect-free expression - the failure is converted into a
+// value with no observable trace.
+function isSilentStatementList(
+  statements: Rule.Node[],
+  visitorKeys: Record<string, string[]>,
+): boolean {
+  const effective = statements.filter(
+    (statement) => statement.type !== 'EmptyStatement',
+  );
+  return effective.every(
+    (statement) =>
+      statement.type === 'ReturnStatement' &&
+      ((statement as unknown as { argument?: Rule.Node | null }).argument ==
+        null ||
+        !containsEffect(
+          (statement as unknown as { argument: Rule.Node }).argument,
+          visitorKeys,
+        )),
+  );
+}
+
 function isSilentFunction(
   node: Rule.Node,
   visitorKeys: Record<string, string[]>,
@@ -219,18 +248,9 @@ function isSilentFunction(
   if (body.type !== 'BlockStatement') {
     return !containsEffect(body, visitorKeys);
   }
-  const statements = (body as unknown as { body: Rule.Node[] }).body.filter(
-    (statement) => statement.type !== 'EmptyStatement',
-  );
-  return statements.every(
-    (statement) =>
-      statement.type === 'ReturnStatement' &&
-      ((statement as unknown as { argument?: Rule.Node | null }).argument ==
-        null ||
-        !containsEffect(
-          (statement as unknown as { argument: Rule.Node }).argument,
-          visitorKeys,
-        )),
+  return isSilentStatementList(
+    (body as unknown as { body: Rule.Node[] }).body,
+    visitorKeys,
   );
 }
 
@@ -258,12 +278,14 @@ const rule: Rule.RuleModule = {
     type: 'problem',
     docs: {
       description:
-        'Forbid failure-masking patterns: empty/silent catch handlers, no-op promise rejection handlers, `|| true`/`|| :`, `set +e`, `continue-on-error`, and `if-no-files-found: warn`.',
+        'Forbid failure-masking patterns: empty/silent catch handlers, no-op promise rejection handlers, `|| true`/`|| :`/`|| exit 0`/`|| return 0`, `set +e`, `continue-on-error`, and `if-no-files-found: warn|ignore`.',
     },
     schema: [],
     messages: {
       emptyCatch:
         'Empty catch block swallows the failure silently - handle it (log, rethrow, or return an explicit result) or remove the try.',
+      silentCatch:
+        'Catch block only returns a constant - the failure leaves no observable trace. Log it, rethrow, or call a handler.',
       silentHandler:
         'Promise rejection handler produces no observable effect - log, rethrow, or call a handler instead of returning a constant.',
       shellMask:
@@ -272,6 +294,8 @@ const rule: Rule.RuleModule = {
         '"continue-on-error: true" reports a failed step/job as successful - remove it or scope the check to a step that consumes `outcome`.',
       ifNoFilesWarn:
         '"if-no-files-found: warn" lets a missing required artifact pass silently - use "error" so absence fails loudly.',
+      ifNoFilesIgnore:
+        '"if-no-files-found: ignore" discards a missing required artifact entirely - use "error" so absence fails loudly.',
       setPlusE:
         '"set +e" disables errexit for everything that follows - scope it or handle each command explicitly.',
       emptyInlineCatch:
@@ -325,6 +349,8 @@ const rule: Rule.RuleModule = {
         const body = (node as unknown as { body: { body: Rule.Node[] } }).body;
         if (body.body.length === 0) {
           context.report({ node, messageId: 'emptyCatch' });
+        } else if (isSilentStatementList(body.body, visitorKeys)) {
+          context.report({ node, messageId: 'silentCatch' });
         }
       },
       CallExpression(node) {

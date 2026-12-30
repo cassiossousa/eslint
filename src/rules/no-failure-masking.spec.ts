@@ -14,6 +14,10 @@ ruleTester.run('no-failure-masking', rule, {
     'function g() { try { f(); } catch (e) { report(e); return fallback(); } }',
     'try { f(); } finally { cleanup(); }',
     'function h() { try { f(); } catch (e) { if (e.code === "ENOENT") return; throw e; } }',
+    // --- catch clauses that return a handled or computed result ---
+    'function a() { try { f(); } catch (e) { return handle(e); } }',
+    'function b() { try { f(); } catch (e) { console.warn(e); return null; } }',
+    'function c() { try { f(); } catch (e) { if (x) return null; report(e); } }',
     // --- promise handlers with observable effects ---
     'p.catch((e) => console.warn(e));',
     'p.catch(function (e) { logger.error(e); });',
@@ -56,6 +60,22 @@ ruleTester.run('no-failure-masking', rule, {
       filename: 'docs/page.txt',
       languageOptions: { parser: stubParser },
     },
+    // --- text fixtures: failure-propagating shapes stay legal ---
+    {
+      code: '          if-no-files-found: error\n',
+      filename: '.github/workflows/ci.yml',
+      languageOptions: { parser: stubParser },
+    },
+    {
+      code: 'npm run risky || exit 1\n',
+      filename: 'scripts/deploy.sh',
+      languageOptions: { parser: stubParser },
+    },
+    {
+      code: 'npm run verify\nset -e\nset -o pipefail\n',
+      filename: '.husky/pre-push',
+      languageOptions: { parser: stubParser },
+    },
   ],
   invalid: [
     // --- empty / comment-only catch clauses ---
@@ -74,6 +94,27 @@ ruleTester.run('no-failure-masking', rule, {
     {
       code: 'try { f(); } catch {\n  // documented reason\n}',
       errors: [{ messageId: 'emptyCatch' }],
+    },
+    // --- catch clauses that only return constants ---
+    {
+      code: 'function f() { try { g(); } catch { return null; } }',
+      errors: [{ messageId: 'silentCatch' }],
+    },
+    {
+      code: 'function f() { try { g(); } catch (e) { return; } }',
+      errors: [{ messageId: 'silentCatch' }],
+    },
+    {
+      code: 'function f() { try { g(); } catch (e) { return e; } }',
+      errors: [{ messageId: 'silentCatch' }],
+    },
+    {
+      code: 'function f() { try { g(); } catch { return SOME_CONST; } }',
+      errors: [{ messageId: 'silentCatch' }],
+    },
+    {
+      code: 'function f() { try { g(); } catch { return 0;\n  return 1; } }',
+      errors: [{ messageId: 'silentCatch' }],
     },
     // --- silent promise handlers ---
     {
@@ -141,6 +182,12 @@ ruleTester.run('no-failure-masking', rule, {
       languageOptions: { parser: stubParser },
       errors: [{ messageId: 'ifNoFilesWarn' }],
     },
+    {
+      code: '          if-no-files-found: ignore\n',
+      filename: '.github/workflows/ci.yml',
+      languageOptions: { parser: stubParser },
+      errors: [{ messageId: 'ifNoFilesIgnore' }],
+    },
     // --- shell / hook text patterns ---
     {
       code: '#!/bin/sh\nnpm run risky || true\n',
@@ -159,6 +206,24 @@ ruleTester.run('no-failure-masking', rule, {
       filename: 'Makefile',
       languageOptions: { parser: stubParser },
       errors: [{ messageId: 'shellMask' }],
+    },
+    {
+      code: '#!/bin/sh\nbackup || exit 0\n',
+      filename: 'scripts/deploy.sh',
+      languageOptions: { parser: stubParser },
+      errors: [{ messageId: 'shellMask' }],
+    },
+    {
+      code: 'function f() {\n  risky || return 0\n}\n',
+      filename: 'scripts/deploy.sh',
+      languageOptions: { parser: stubParser },
+      errors: [{ messageId: 'shellMask' }],
+    },
+    {
+      code: 'jobs:\n  x:\n    steps:\n      - run: |\n          npm test\n          set +e\n',
+      filename: '.github/workflows/ci.yml',
+      languageOptions: { parser: stubParser },
+      errors: [{ messageId: 'setPlusE' }],
     },
     // --- package.json scripts ---
     {

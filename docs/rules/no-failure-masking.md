@@ -32,6 +32,37 @@ Handle the failure instead: log it, rethrow (possibly wrapped), return an
 explicit fallback from an enclosing function, or remove the `try` if the
 call cannot actually fail.
 
+### Silent catch clauses
+
+A `catch` body made only of `return` statements that produce constants
+or effect-free expressions converts the failure into a value with no
+observable trace - same defect as an empty catch, one level subtler:
+
+```ts
+function load() {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null; // error - silent
+  }
+}
+
+function load() {
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    console.warn('bad json', e);
+    return null; // ok - observable effect present
+  }
+}
+```
+
+Any `CallExpression`/`NewExpression`/`AwaitExpression`/`YieldExpression`/
+assignment/update/tagged template/`import()`/`throw`, or any non-`return`
+statement inside the catch makes it handled. `catch { if (x) return 1;
+return 2; }` is not flagged (branching is review territory), and neither
+is `catch { return computeFallback(); }`.
+
 ### Silent promise rejection handlers
 
 `.catch(handler)` and `.then(onOk, handler)` where the handler is a
@@ -77,20 +108,23 @@ boolean `||` inside expressions cannot false-positive.
 - `continue-on-error: true` - a failed step/job reports `conclusion:
 success` while `outcome` stays `failure`; the canonical
   failed-but-marked-successful mechanism.
-- `|| true` / `|| :` inside `run:` shell.
-- `if-no-files-found: warn` on artifact uploads - a missing required
-  artifact should fail loudly (`error`).
+- `|| true` / `|| :` / `|| exit 0` / `|| return 0` inside `run:` shell.
+- `set +e` inside `run:` blocks - disables errexit for everything that
+  follows in the step.
+- `if-no-files-found: warn` or `if-no-files-found: ignore` on artifact
+  uploads - a missing required artifact should fail loudly (`error`).
 
 ### Shell files (`*.sh`, `*.bash`, `*.zsh`, `Makefile`, `*.mk`, `.husky/*`)
 
-- `|| true` / `|| :` - discards the exit status. Under `set -e` this is
-  sometimes deliberate, but the failure still leaves no trace; prefer
-  `if ! cmd; then ...; fi` or capturing `$?` explicitly.
+- `|| true` / `|| :` / `|| exit 0` / `|| return 0` - discards the exit
+  status. Under `set -e` this is sometimes deliberate, but the failure
+  still leaves no trace; prefer `if ! cmd; then ...; fi` or capturing
+  `$?` explicitly.
 - `set +e` - disables errexit for everything that follows.
 
 ### `package.json`
 
-- `|| true` / `|| :` inside script values.
+- `|| true` / `|| :` / `|| exit 0` / `|| return 0` inside script values.
 
 ### `*.html`
 
@@ -101,8 +135,9 @@ success` while `outcome` stays `failure`; the canonical
 - Python `except: pass` (use Ruff `S110`/`S112` there).
 - `cmd || handle_failure` and other explicit fallbacks - handled failure
   is fine.
-- Non-empty `catch` blocks that swallow semantically (e.g. `catch (e) {
-return null; }`) - only _silent_ handlers are flagged.
+- `catch` blocks that swallow semantically without a constant-only shape
+  (e.g. `catch (e) { results.push(e); }`) - only _silent_ handlers are
+  flagged, and only when every statement is an effect-free `return`.
 - `process.exit(0)` after an error, `Promise.allSettled` results ignored,
   and CI-level masking outside the scanned file types.
 
