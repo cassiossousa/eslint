@@ -23,6 +23,7 @@
           "build",
           "check-dead-code",
           "check-single-use-files",
+          "check-failure-masking",
           "confirm-allowlist"
         ],
         "push": [
@@ -33,6 +34,7 @@
           "test:coverage",
           "check-dead-code",
           "check-single-use-files",
+          "check-failure-masking",
           "confirm-allowlist"
         ],
         "agent": [

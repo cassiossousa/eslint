@@ -46,6 +46,7 @@
     "build": "tsup src/index.ts --format esm --dts --clean --out-dir dist",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "check-dead-code": "knip",
+    "check-failure-masking": "node scripts/check-failure-masking.mjs",
     "check-standards-drift": "node .standards/sync/sync-standards.mjs check",
     "check-single-use-files": "node scripts/check-single-use-files.mjs",
     "confirm-allowlist": "node scripts/confirm-allowlist.mjs",
