@@ -109,32 +109,42 @@ const TEXT_RULES: TextRule[] = [
   },
 ];
 
-// Inline <script> catch with an empty (or comment-only) body. A regex
-// cannot express "only whitespace/comments until }" without nested
-// quantifiers that backtrack exponentially (CodeQL js/exponential-redos),
-// so the body is scanned linearly: skip whitespace and comments, then
-// require an immediate `}`.
+// Inline <script> catch with an empty (or comment-only) body. Matching
+// "catch (params) { <only trivia> }" with one regex needs adjacent `\s*`
+// slots that backtrack polynomially on space runs (CodeQL
+// js/polynomial-redos), so the scan is manual and linear: find each
+// `catch` keyword, skip trivia, take an optional parenthesized param
+// list, require `{`, then require `}` after trivia only.
+function skipTrivia(text: string, i: number): number {
+  for (;;) {
+    while (i < text.length && /\s/.test(text[i] ?? '')) i += 1;
+    if (text.startsWith('//', i)) {
+      const newline = text.indexOf('\n', i + 2);
+      i = newline === -1 ? text.length : newline;
+      continue;
+    }
+    if (text.startsWith('/*', i)) {
+      const close = text.indexOf('*/', i + 2);
+      i = close === -1 ? text.length : close + 2;
+      continue;
+    }
+    return i;
+  }
+}
+
 function scanEmptyInlineCatch(
   text: string,
 ): Array<{ start: number; end: number }> {
   const matches: Array<{ start: number; end: number }> = [];
-  const head = /\bcatch\s*(?:\([^)]*\))?\s*\{/g;
-  for (const match of text.matchAll(head)) {
-    let i = match.index + match[0].length;
-    for (;;) {
-      while (i < text.length && /\s/.test(text[i] ?? '')) i += 1;
-      if (text.startsWith('//', i)) {
-        const newline = text.indexOf('\n', i + 2);
-        i = newline === -1 ? text.length : newline;
-        continue;
-      }
-      if (text.startsWith('/*', i)) {
-        const close = text.indexOf('*/', i + 2);
-        i = close === -1 ? text.length : close + 2;
-        continue;
-      }
-      break;
+  for (const match of text.matchAll(/\bcatch\b/g)) {
+    let i = skipTrivia(text, match.index + match[0].length);
+    if (text[i] === '(') {
+      const close = text.indexOf(')', i + 1);
+      if (close === -1) continue;
+      i = skipTrivia(text, close + 1);
     }
+    if (text[i] !== '{') continue;
+    i = skipTrivia(text, i + 1);
     if (text[i] === '}') {
       matches.push({ start: match.index, end: i + 1 });
     }
