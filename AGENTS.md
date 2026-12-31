@@ -1,136 +1,59 @@
 # @cassioss/eslint-plugin
 
-Public ESLint plugin package. Root `AGENTS.md` conventions apply; this file
-covers only what is specific to the package.
+Public ESLint plugin package. Root conventions apply.
 
-## Contract: published package, built output
+## Contract
 
-`@cassioss/eslint-plugin` is a public npm package. Consumers install the
-built `dist/` bundle - never point `exports` at raw TypeScript. `src/` is the
-source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
+- `exports` points at built `dist/`, never raw TS. `src/` is source of truth; `tsup` produces `dist/index.js` + `dist/index.d.ts`.
 
 ## Shape
 
-- `src/index.ts` - default-exported `ESLint.Plugin` with `meta`
-  (`name`, `version` from `package.json`, `namespace: '@cassioss'`), `rules`,
-  and `configs.recommended`. `recommended` is a self-contained array of flat
-  config objects that registers the plugin inside scoped blocks, so consumers
-  only spread it - no global `plugins` entry needed.
-- `src/rules/<kebab-name>.ts` - one file per rule, default-exported
-  `Rule.RuleModule`. Rule ids are `@cassioss/<kebab-name>`.
-- `src/rules/<kebab-name>.spec.ts` - Jest specs using `RuleTester` for
-  behavior cases; keep direct `rule.create`/`Linter` specs only for edge
-  cases RuleTester cannot express (context fallbacks, schema throws).
-- `src/condition-dispatch.ts` - shared boolean-dispatch detection used by
-  both `no-boolean-dispatch` (bans the shape) and `max-leaf-conditions`
-  (counts dispatch arity as leaves); keep the two rules consistent through
-  it rather than duplicating detection.
-- `src/spec-ast.ts` - shared syntactic AST helpers for the spec-file
-  rules (`it`/`test` block detection, `expect` call recognition);
-  parser-agnostic, no type information. New spec rules import from here
-  instead of re-implementing the walkers.
-- `src/stub-parser.ts` - empty-`Program` parser for files ESLint cannot
-  parse. The `recommended` config attaches it to every non-JS linted file so
-  parser-agnostic rules (filename checks) cover the whole tree; content rules
-  never match those files and `max-lines` is off for them.
+- `src/index.ts` - default-exported `ESLint.Plugin`; `meta` (`name`, `version` from `package.json`, `namespace: '@cassioss'`), `rules`, `configs.recommended` (self-contained flat-config blocks; consumers only spread it).
+- `src/rules/<kebab-name>.ts` - one file per rule; default-exported `Rule.RuleModule`; rule id `@cassioss/<kebab-name>`.
+- `src/rules/<kebab-name>.spec.ts` - Jest `RuleTester` specs for behavior cases; direct `rule.create`/`Linter` specs only for cases RuleTester cannot express.
+- `src/condition-dispatch.ts` - shared boolean-dispatch detection for `no-boolean-dispatch` and `max-leaf-conditions`; keep both consistent through it.
+- `src/spec-ast.ts` - shared parser-agnostic AST helpers for spec-file rules (`it`/`test` detection, `expect` recognition); new spec rules import from here.
+- `src/stub-parser.ts` - empty-`Program` parser for unparseable files; `recommended` attaches it to non-JS files so parser-agnostic rules cover them.
 
 ## Rules
 
-- `max-leaf-conditions` - flags maximal logical chains (`&&`, `||`, `??`)
-  with more than `maxOperands` leaf conditions (default 4). Only operators
-  listed in `operators` (default all three) flatten into the count; a
-  disabled operator is one opaque leaf. Boolean-dispatch operands
-  (`.some()`/`.every()`/`.includes(true|false)` on array literals)
-  contribute their element count so bags cannot shrink the total. Both are
-  rule options, so consumers can tighten them per `files` scope.
-- `no-boolean-dispatch` - flags evaluated conditions packed into arrays
-  and aggregated via `.some()/.every()/.includes()/.find()/.filter()`,
-  `.includes(true|false)` on any receiver, and `.map().some(Boolean)`-style
-  deferred evaluation. Condition sets need `minOperands` (default 3)
-  majority condition-shaped elements; truthiness bags over data
-  (`[level, search].some(Boolean)`) and the predicate-table idiom
-  (`RULES.some((rule) => rule(input))`) stay legal.
-- `no-lint-suppressions` - bans suppression comments (`eslint-disable`,
-  `@ts-ignore`, `biome-ignore`, ...) over AST comments, so strings can't
-  false-positive. Options `allow` (drop built-in patterns by name) and
-  `extra` (add literal substrings) tune the banned set per scope.
-- `no-number-suffix` - flags any `Identifier` node whose name ends in
-  digits (`foo1`, `PAGE_1`, `sha256`): declarations, params, imports,
-  member properties, and object keys all count. Options `allow` (exact
-  names), `allowRegex` (regexes matched against the full name), and
-  `extensions` (file-extension scope, replaces the JS/TS default set
-  wholesale - keep it out of `defaultOptions` because ESLint merges option
-  arrays index-by-index). JSX names and `#private` fields are different
-  node types and are not covered.
-- `no-filename-number-suffix` - flags any path segment (file or
-  directory) whose dot-separated parts end in digits: `jobsBatch1.ts`,
-  `v2/`, `data.2024.json` all fail. Options `allow` (repo-relative paths
-  or `dir/` prefixes) and `allowRegex` (regexes exempting parts like
-  `^v\d+$`) tune exemptions per scope. Parser-agnostic: runs on `Program`
-  and never touches the AST, which is why the stub parser exists.
-- `no-undeclared-env-var` - flags reads of env vars not declared in
-  `.env.example` (nearest file walking up from the linted file, or the
-  `envFile` option). Covers `process.env`, `import.meta.env`, `Bun.env`,
-  `Deno.env.get()` member access, destructuring, and calls; `NODE_ENV`
-  and Vite's `import.meta.env` builtins are always allowed. `allow`
-  entries support a trailing `*` prefix match for platform-injected vars.
-  Shares `src/env-file.ts` (parse + stat-keyed cache) and
-  `src/env-access.ts` (AST read detection) with `no-dynamic-env-var`.
-- `no-dynamic-env-var` - errors on env reads through computed keys
-  (`process.env[name]`, ``process.env[`P_${x}`]``, `Deno.env.get(key)`),
-  which no tool can check against `.env.example`. Warn severity in
-  `recommended`: a deliberate dynamic lookup is a legitimate escape
-  hatch, but it should stay visible.
-- `unicode-guard` - requires pure ASCII in identifiers (`Identifier`,
-  `JSXIdentifier`, `PrivateIdentifier`) and comments; string literals,
-  template text, regexes, and JSX text are content positions and keep
-  every character (`'Cássio → §'` passes). Autofix folds Latin letters
-  via NFKD plus a special table (ß->ss, ł->l, ...) and maps safe symbols
-  (→->`->`, —->`--`, …->`...`); Cyrillic/Greek/CJK/emoji and unsafe
-  symbols (quotes, other arrows, ⟨⟩) have no substitute and report
-  without a fix.
+- `max-leaf-conditions` - flags maximal `&&`/`||`/`??` chains over `maxOperands` leaves (default 4). Only `operators` members (default all three) flatten into the count; a disabled operator is one opaque leaf. Boolean-dispatch operands contribute their element count. Options: `maxOperands`, `operators`.
+- `no-boolean-dispatch` - flags evaluated conditions aggregated via `.some()/.every()/.includes()/.find()/.filter()`, `.includes(true|false)` on any receiver, and `.map().some(Boolean)`. Sets need `minOperands` (default 3) majority condition-shaped elements; truthiness bags over data and predicate-table idioms stay legal. Option: `minOperands`.
+- `no-lint-suppressions` - bans suppression comments (`eslint-disable`, `@ts-ignore`, `biome-ignore`, ...) via AST comments. Options `allow` (drop built-ins by name), `extra` (literal substrings).
+- `no-number-suffix` - flags `Identifier` names ending in digits (decls, params, imports, member props, object keys). Options `allow`, `allowRegex`, `extensions` (file-extension scope; keep it out of `defaultOptions` - ESLint merges option arrays index-by-index). JSX names and `#private` fields not covered.
+- `no-filename-number-suffix` - flags path segments whose dot-parts end in digits (`jobsBatch1.ts`, `v2/`). Parser-agnostic (`Program` only). Options `allow`, `allowRegex`.
+- `no-undeclared-env-var` - flags env reads not in `.env.example` (nearest file walking up, or `envFile` option). Covers `process.env`, `import.meta.env`, `Bun.env`, `Deno.env.get()`, destructuring, calls; `NODE_ENV` and Vite `import.meta.env` builtins allowed; `allow` supports trailing `*` prefix match. Shares `src/env-file.ts` (parse + stat-keyed cache) and `src/env-access.ts` (AST read detection) with `no-dynamic-env-var`.
+- `no-dynamic-env-var` - errors on computed-key env reads (`process.env[name]`, ``process.env[`P_${x}`]``, `Deno.env.get(key)`). Warn severity in `recommended`.
+- `unicode-guard` - ASCII-only identifiers (`Identifier`, `JSXIdentifier`, `PrivateIdentifier`) and comments; strings/templates/regexes/JSX text exempt. Autofix: NFKD fold + table (ß->ss, ł->l, ...) and safe symbols (→->`->`, —->`--`, …->`...`); Cyrillic/Greek/CJK/emoji and unsafe symbols report without fix.
 
 ## Dependencies
 
-`eslint` is a peer dependency (`^9.0.0 || ^10.0.0`). Build/test/lint tooling
-is devDependencies only - consumers must not inherit the plugin's toolchain.
+- `eslint` peer dep: `^9.0.0 || ^10.0.0`.
+- Build/test/lint tooling is devDependencies only - not inherited by consumers.
 
-## Gates that matter here
+## Gates
 
-- `npm run check` = `lint` + `typecheck` + `test` + `build`; run it before
-  pushing.
-- Jest coverage floor is package-wide `global` in `jest.config.cjs`.
-- Lint uses `@eslint/js` + `typescript-eslint` + `eslint-plugin-eslint-plugin`
-  - `eslint-plugin-n` recommended flat configs.
-- Commits are conventional (`commitlint` on `commit-msg`).
+- `npm run check` = `lint` + `typecheck` + `test` + `build`; run before pushing.
+- Jest coverage floor: package-wide `global` in `jest.config.cjs`.
+- Lint: `@eslint/js` + `typescript-eslint` + `eslint-plugin-eslint-plugin` + `eslint-plugin-n` recommended flat configs.
+- Commits conventional (`commitlint` on `commit-msg`).
 
 ## Governance
 
-- `main` is protected by a `main-protection` ruleset: pull requests
-  required, no force-pushes, no branch deletion, no bypass actors.
-  Squash-and-merge only, and only after the required checks (`verify`,
-  `gitleaks`, `zizmor`) are green - direct pushes to `main` are rejected.
-- Releases are tagged `v<version>` on `main` after merge; publish with
-  `npm publish --access public` as user `cassioss`. Version bumps default
-  to patch (this release is `v0.0.2`); minor/major only on explicit user
-  approval.
+- `main`: PR required, squash-merge only, no force-push, no branch deletion, no bypass actors; checks `verify`, `gitleaks`, `zizmor` must be green.
+- Releases: tag `v<version>` on `main` after merge; `npm publish --access public` as `cassioss`. Version bumps default to patch; minor/major need explicit approval.
 
 ## Adding a rule
 
 1. `src/rules/<kebab-name>.ts` default-exporting a `Rule.RuleModule`.
-2. Register it in `src/index.ts` `rules` and `configs.recommended` scope.
-3. `src/rules/<kebab-name>.spec.ts` with `RuleTester` valid/invalid cases
-   (plus direct specs only for edge cases RuleTester cannot express).
-4. Doc page under `docs/rules/` - error and non-error examples, options, and
-   what the rule cannot see.
-5. Bump `version` in `package.json` for a release, then tag `v<version>`.
+2. Register in `src/index.ts` `rules` + `configs.recommended`.
+3. `src/rules/<kebab-name>.spec.ts` with `RuleTester` valid/invalid cases (direct specs only for cases RuleTester cannot express).
+4. Doc page under `docs/rules/` - error/non-error examples, options, what the rule cannot see.
+5. Bump `version` in `package.json` for a release; tag `v<version>`.
 
 ## Shared standards (dev-standards)
 
-Gates, hooks, and agent rules are vendored from the `cassiossousa/dev-standards`
-submodule at `.standards/` — see `standards.config.json` and
-`docs/adopting.md` in that repo. Never edit vendored files; run
-`npm run standards:sync` after a submodule bump.
+Vendored from `cassiossousa/dev-standards` at `.standards/` - see `standards.config.json`, `docs/adopting.md` there. Never edit vendored files; run `npm run standards:sync` after a submodule bump.
 
 <!-- dev-standards:begin universal-rules -->
 ## Hard Forbidden Anti-Patterns (Instant Rejection)
