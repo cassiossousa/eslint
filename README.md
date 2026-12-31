@@ -9,9 +9,9 @@ technologies:
   - TypeScript
   - Jest
 summary:
-  - Opinionated ESLint rules for flat config, distilled from gates used to guide agentic coding.
+  - Opinionated ESLint rules for flat config
   - Ships a self-contained recommended config covering complexity, dispatch, suppression, naming, and env-var hygiene.
-  - Each rule is documented with examples and covered by Jest RuleTester specs.
+  - Per-rule docs and Jest RuleTester specs included
 highlights:
   - Drop-in recommended flat config for ESLint 9
   - 12 published npm rules for complexity, naming, env hygiene, and module-literal size
@@ -22,7 +22,7 @@ highlights:
 
 # @cassioss/eslint-plugin
 
-Opinionated ESLint rules for flat config, based on gates and protections used in other repositories to guide agentic coding.
+ESLint plugin with opinionated flat-config rules: complexity, boolean dispatch, lint suppressions, naming, and env-var hygiene.
 
 ## Install
 
