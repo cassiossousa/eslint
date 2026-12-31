@@ -13,6 +13,10 @@
   "gateConfig": {
     "verify": {
       "nestedParallel": [],
+      "stepTimeouts": {
+        "test": 600000,
+        "test:coverage": 900000
+      },
       "suites": {
         "all": [
           "check-standards-drift",
